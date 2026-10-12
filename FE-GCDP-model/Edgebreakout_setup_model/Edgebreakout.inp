@@ -58,11 +58,11 @@ concrete-1.concrete_to_mortar, steel-1.mortar_to_concrete
 ** steel sleeve (height 20, bore = anchor) is tied to the anchor
 *TIE, NAME=SLEEVE_TO_ANCHOR, TYPE=SURFACE TO SURFACE
 steel-1.sleeve_bore, steel-1.anchor_to_mortar
-** washer clamps the C web and the sleeve; nut clamps the washer (fixture fully tied, accuracy not critical)
+** washer is tied to the sleeve top only; it bears on the C web top by contact (see CONTACT PAIRS). Tying it to the
+** web as well glued the C-section to the anchor in shear and left the sleeve/web hole bearing almost unloaded.
+** nut clamps the washer
 *TIE, NAME=WASHER_TO_SLEEVE, TYPE=SURFACE TO SURFACE
 steel-1.washer_bottom, steel-1.sleeve_top
-*TIE, NAME=WASHER_TO_WEB, TYPE=SURFACE TO SURFACE
-steel-1.washer_bottom, steel-1.c_webtop
 *TIE, NAME=NUT_TO_WASHER, TYPE=SURFACE TO SURFACE
 steel-1.nut_bottom, steel-1.washer_top
 *TIE, NAME=NUT_TO_ANCHOR, TYPE=SURFACE TO SURFACE
@@ -122,6 +122,9 @@ steel-1.plate_bottom, concrete-1.concrete_top
 steel-1.hplate_face, concrete-1.front_support
 *Contact Pair, interaction=HARD, type=SURFACE TO SURFACE
 steel-1.timber_top, concrete-1.concrete_bottom
+** washer (tied to the sleeve) bearing on the C web top: normal contact, no shear transfer
+*Contact Pair, interaction=HARD, type=SURFACE TO SURFACE
+steel-1.washer_bottom, steel-1.c_webtop
 ** sleeve (tied to the anchor) against the hole of the C web: contact with pressure-overclosure
 ** adjust removes the small faceting gap/overlap between the two circles of radius 25
 *Contact Pair, interaction=HARD, type=SURFACE TO SURFACE, adjust=0.2

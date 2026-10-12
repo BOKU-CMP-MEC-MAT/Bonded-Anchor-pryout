@@ -1,7 +1,7 @@
 """Cubit generator: Edgebreakout set-up (drawings sheets 3-6), half model, symmetry plane z = 0.
 
 Run (inside mesh/):   cubit -batch -nographics -noecho -input generate_edgebreakout_setup.py
-then                  python3 modifyMesh.py        (element types, concrete UEL copy)
+then                  python3 modifyMesh.py        (element types, concrete UEL copy, smoothing of the worst concrete hexes)
 
 Axes: x = pull direction, towards the free edge (+x); y = vertical, top of concrete at y = 0;
 z = across the slab, z = 0 is the anchor plane (the +z half is deleted). All lengths in mm.
@@ -423,7 +423,7 @@ sideset("sleeve_bore", "surface in grp_sleeve expand with name 'sl_bore*'")
 sideset("sleeve_outer", "surface in grp_sleeve expand with name 'sl_outer*'")
 sideset("sleeve_bottom", "surface in grp_sleeve expand with name 'sl_bottom*'")
 sideset("sleeve_top", "surface in grp_sleeve expand with name 'sl_top*'")
-# washer: tied to the C web top and the sleeve top; nut tied to the washer and the anchor
+# washer: tied to the sleeve top, contact with the C web top; nut tied to the washer and the anchor
 sideset("washer_bottom", "surface in grp_washer expand with name 'wa_bottom*'")
 sideset("washer_top", "surface in grp_washer expand with name 'wa_top*'")
 sideset("nut_bottom", "surface in grp_nut expand with name 'nu_bottom*'")

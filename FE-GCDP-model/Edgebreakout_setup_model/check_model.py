@@ -3,12 +3,18 @@
 1. bounding box of every element set against the expected geometry (c = 150, drawings sheets 3-6)
 2. every set / surface referenced by Edgebreakout.inp exists in the meshes
 3. no C3D8R left in the patched meshes
+4. scaled Jacobian of every hex (corner nodes): concrete >= SJ_MIN_CONCRETE, steel >= SJ_MIN_STEEL
 Run from this folder:  python3 check_model.py
 """
 import re
 import sys
 
+import numpy as np
+
 c = 150.0
+SJ_MIN_CONCRETE = 0.2
+SJ_MIN_STEEL = 0.5
+_NB = ((1, 3, 4), (2, 0, 5), (3, 1, 6), (0, 2, 7), (7, 5, 0), (4, 6, 1), (5, 7, 2), (6, 4, 3))
 EXPECT = {
     "steel": {
         "anchor": ((-8, -100, -8), (8, 46, 0)),
@@ -24,6 +30,15 @@ EXPECT = {
     },
     "concrete": {"dummy": ((c - 500, -300, -550), (c, 0, 0)), "concrete": ((c - 500, -300, -550), (c, 0, 0))},
 }
+
+
+def scaled_jacobian(P):
+    sj = np.full(P.shape[0], np.inf)
+    for k, (a, b, d) in enumerate(_NB):
+        e1, e2, e3 = P[:, a] - P[:, k], P[:, b] - P[:, k], P[:, d] - P[:, k]
+        det = np.einsum("ij,ij->i", e1, np.cross(e2, e3))
+        sj = np.minimum(sj, det / (np.linalg.norm(e1, axis=1) * np.linalg.norm(e2, axis=1) * np.linalg.norm(e3, axis=1)))
+    return sj
 
 
 def read(fn):
@@ -79,6 +94,13 @@ for part, fn in (("steel", "mesh/modified/steel.inp"), ("concrete", "mesh/modifi
         good = all(abs(mn[k] - lo[k]) < 0.5 and abs(mx[k] - hi[k]) < 0.5 for k in range(3))
         ok &= good
         print(f"{'ok  ' if good else 'FAIL'} {part}.{name:9s} n_el={len(elems[name]):6d} min={tuple(round(v, 2) for v in mn)} max={tuple(round(v, 2) for v in mx)}")
+    # the concrete is stored twice (dummy + concrete copy): count the 'dummy' elements only
+    cells = [e[:8] for name, el in elems.items() if not (part == "concrete" and name == "concrete") for e in el]
+    sj = scaled_jacobian(np.array([[nodes[i] for i in e] for e in cells]))
+    lim = SJ_MIN_CONCRETE if part == "concrete" else SJ_MIN_STEEL
+    good = sj.min() >= lim
+    ok &= good
+    print(f"{'ok  ' if good else 'FAIL'} {part} scaled Jacobian: min {sj.min():.3f} (limit {lim}), {int((sj < 0.3).sum())} hexes below 0.3 of {len(sj)}")
     for k, v in nsets.items():
         print(f"     nset {part}.{k}: {len(set(v))} nodes")
 
