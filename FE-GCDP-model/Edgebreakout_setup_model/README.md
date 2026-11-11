@@ -3,7 +3,7 @@
 Half model (symmetry plane z = 0 through the anchor axis) of the region marked in red on sheets 3-6
 of `../Edgebreakout_support_dimensions/`. Units mm, N, MPa, tonne. c = 150 is the parameter
 (`c` in `mesh/generate_edgebreakout_setup.py`); lengths follow c: concrete Lc = c + 350 behind the
-free edge, support plate at 3c from the symmetry plane.
+free edge, support plate with its inner face at 3c from the symmetry plane, half width Wc = 3c + 170.
 
 ## Run order
 ```
@@ -18,12 +18,12 @@ Cubit's `-input` driver reads one physical line at a time: keep every dict/list/
 
 ## Axes
 x = pull direction (towards the free edge at x = c), y up (concrete top y = 0, bottom y = -300),
-z across (z = 0 symmetry, concrete to z = -550).
+z across (z = 0 symmetry, concrete to z = -(3c + 170) = -620 for c = 150).
 
 ## Parts (element sets in `steel.inp` / `concrete.inp`)
 | elset | geometry | type |
 |---|---|---|
-| dummy / concrete | 500 x 300 x 550 (x, y, z), borehole O18 x 100, breakout refinement | C3D20R + UEL U004 (GCDP, `incfiles/uelprops_GCDP.inc` unchanged from SS-160) |
+| dummy / concrete | (c + 350) x 300 x (3c + 170) = 500 x 300 x 620 (x, y, z), borehole O18 x 100, breakout refinement | C3D20R + UEL U004 (GCDP, `incfiles/uelprops_GCDP.inc` unchanged from SS-160) |
 | mortar | 1 mm sleeve around the anchor, 120 deep | COH3D8 |
 | anchor | M16, y = -100 ... +46 (hef = 100) | C3D8I |
 | sleeve | O50 x 20, bore O16, y = 0 ... 20 | C3D8I |
@@ -31,9 +31,9 @@ z across (z = 0 symmetry, concrete to z = -550).
 | nut | M16, 24 AF x 14, y = 26 ... 40 | C3D8I |
 | csection | half C: web 20 with O50 hole, flange 20, 110 x 100 x 80 | C3D8I |
 | lbeam | L100x100x10, x = -350 ... c + 100, web at z = -60 ... -50 | C3D8I |
-| plate | 50 x 50 x 10 at x = c-50 ... c, z = -475 ... -425 (3c = 450) | C3D8I |
-| hplate | vertical part of the support: 10 x 50 x 50 plate on the free-edge face, x = c ... c + 10, y = -50 ... 0, z = -475 ... -425 | C3D8I |
-| timber | 200 x 100 under the plate, z = -550 ... -350, x = -350 ... c | C3D8I |
+| plate | 50 x 50 x 10 at x = c-50 ... c, z = -(3c + 50) ... -3c = -500 ... -450 | C3D8I |
+| hplate | vertical part of the support: 10 x 50 x 50 plate on the free-edge face, x = c ... c + 10, y = -50 ... 0, z = -500 ... -450 | C3D8I |
+| timber | 200 x 100 centred under the plate, z = -575 ... -375, x = -350 ... c | C3D8I |
 
 ## Interactions in the deck
 * Ties: anchor-mortar, mortar-concrete (as SS-160); sleeve bore-anchor; washer-sleeve top (the washer is NOT tied to the C web);

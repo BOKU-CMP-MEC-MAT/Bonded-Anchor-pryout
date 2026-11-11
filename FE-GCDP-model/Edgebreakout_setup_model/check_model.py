@@ -1,6 +1,6 @@
 """Static consistency check of the Edgebreakout set-up (no solver needed).
 
-1. bounding box of every element set against the expected geometry (c = 150, drawings sheets 3-6)
+1. bounding box of every element set against the expected geometry (c as in mesh/generate_edgebreakout_setup.py)
 2. every set / surface referenced by Edgebreakout.inp exists in the meshes
 3. no C3D8R left in the patched meshes
 4. scaled Jacobian of every hex (corner nodes): concrete >= SJ_MIN_CONCRETE, steel >= SJ_MIN_STEEL
@@ -11,7 +11,8 @@ import sys
 
 import numpy as np
 
-c = 150.0
+c = 150.0                  # must equal c in mesh/generate_edgebreakout_setup.py
+ZI = 3 * c                 # inner face of the support plate (z = -ZI), plate 50 wide, timber 200 centred under it
 SJ_MIN_CONCRETE = 0.2
 SJ_MIN_STEEL = 0.5
 _NB = ((1, 3, 4), (2, 0, 5), (3, 1, 6), (0, 2, 7), (7, 5, 0), (4, 6, 1), (5, 7, 2), (6, 4, 3))
@@ -24,11 +25,11 @@ EXPECT = {
         "nut": ((-13.86, 26, -12), (13.86, 40, 0)),
         "csection": ((-55, 0, -50), (55, 80, 0)),
         "lbeam": ((-350, 0, -150), (c + 100, 100, -50)),
-        "plate": ((c - 50, 0, -475), (c, 10, -425)),
-        "hplate": ((c, -50, -475), (c + 10, 0, -425)),
-        "timber": ((c - 500, -400, -550), (c, -300, -350)),
+        "plate": ((c - 50, 0, -(ZI + 50)), (c, 10, -ZI)),
+        "hplate": ((c, -50, -(ZI + 50)), (c + 10, 0, -ZI)),
+        "timber": ((-350, -400, -(ZI + 125)), (c, -300, -(ZI - 75))),
     },
-    "concrete": {"dummy": ((c - 500, -300, -550), (c, 0, 0)), "concrete": ((c - 500, -300, -550), (c, 0, 0))},
+    "concrete": {"dummy": ((-350, -300, -(3 * c + 170)), (c, 0, 0)), "concrete": ((-350, -300, -(3 * c + 170)), (c, 0, 0))},
 }
 
 

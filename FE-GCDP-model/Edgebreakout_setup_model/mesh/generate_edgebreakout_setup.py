@@ -19,7 +19,7 @@ c = 150.0                  # edge distance anchor axis -> free edge (parameter o
 back = 350.0               # concrete behind the anchor, Lc = c + 350
 slab_x = c + back          # modelled concrete length (pull direction)
 slab_h = 300.0             # concrete thickness (paper: slabs 100 x 250 x 30 cm)
-half_w = 550.0             # half width: concrete extended to the timber width (1100)
+half_w = 3.0 * c + 170.0   # half width of the half model, Wc = 3c + 170 (support inner face 3c + plate 50 + 120)
 
 # borehole / mortar / anchor (paper: M16 threaded bar, hef = 100, 1 mm mortar)
 hole_r = 9.0
@@ -43,9 +43,11 @@ l_back = back              # L ends at the back face of the region
 l_front = c + 100.0        # load end, 100 beyond the free edge
 l_x0, l_x1 = c - slab_x, l_front
 
-# support plate (50 x 50 x 10, top surface, at the free edge, 3c from the symmetry plane)
+# support plate (50 x 50 x 10, top surface, at the free edge); its INNER face is at 3c from the symmetry plane
+# (supports spaced 6c between inner faces, Nincevic & Wan-Wendner 2021, Fig. 3), i.e. z = -(3c + 50) ... -3c.
+# sup_z is the centre of the plate (and of the timber under it).
 sup_w, sup_t = 50.0, 10.0
-sup_z = 3.0 * c
+sup_z = 3.0 * c + sup_w / 2.0
 
 # timber beam under the support (200 wide x 100 high, 200 side on the concrete)
 tim_w, tim_h = 200.0, 100.0
