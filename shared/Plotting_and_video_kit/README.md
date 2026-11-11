@@ -49,10 +49,6 @@ Benchmark cases (`benchmark` / `case` in the config):
 | `edge` | `c1_150` | x [−350, 150], y [−300, 0], z ±620 | u = 5 mm | 64.99 ± 1.56 kN |
 | `pryout` | `hef70` | x ±250, y [−240, 0], z ±250 | u = 5 mm | 84.7 ± 9.5 kN |
 
-The translucent block drawn in every picture is this **reference** block (not your mesh), so all groups get exactly the
-same frame even if you modelled a larger or smaller region. Damage outside it is not shown (`crop_to_box = false` in
-the config to switch this off).
-
 ## 3. Workflow (one config per benchmark case)
 
 ```
