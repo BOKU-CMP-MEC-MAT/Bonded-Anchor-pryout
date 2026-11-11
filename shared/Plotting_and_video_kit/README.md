@@ -14,6 +14,7 @@ Everything that differs between codes (file format, field names, units, axes, sy
 | `plot_force_displacement.py` | F–u plot in the paper style (PDF/PNG) + the standard CSV for the comparison figures |
 | `rr_style.py`, `rr_core.py` | shared standard and machinery (do not edit) |
 | `configs/TEMPLATE_*.toml` | templates for LDPM, DCI and FEM-DEM |
+| `configs/EXAMPLE_filled_LDPM_edge_c1_100.toml` | a filled-in config (fictitious LDPM output) |
 | `examples/` | reference output of the GCDP model (figures, check picture, video) and a video frame of a discrete model, to compare your output against |
 
 ## 1. Install
@@ -50,6 +51,24 @@ Benchmark cases (`benchmark` / `case` in the config):
 | `pryout` | `hef70` | x ±250, y [−240, 0], z ±250 | u = 5 mm | 84.7 ± 9.5 kN |
 
 ## 3. Workflow (one config per benchmark case)
+
+### Writing your config
+
+Each group writes one small TOML file per benchmark case (edge c1 = 50, 100, 150 and pryout hef = 70, i.e. four files).
+Copy the template of your method from `configs/` and replace everything in `<...>`;
+`configs/EXAMPLE_filled_LDPM_edge_c1_100.toml` shows a complete one.
+
+| section | what you fill in |
+|---|---|
+| top | `group`, `method` (`LDPM`, `DCI`, `FEMDEM`; sets the colour), `benchmark` (`edge`, `pryout`), `case` (`c1_50`, `c1_100`, `c1_150`, `hef70`) |
+| `[results]` | `path` to your 3D output (`.vtu`/`.vtk` per step with `*`, `.pvd`, `.vtm` or EnSight `.case`); with `*`, also `times` (one per file) |
+| `[transform]` | how your coordinates map onto the paper frame of section 2: `scale` (1000 for m), `axes`, `translate`, `mirror_z = true` for a half model |
+| `[[damage]]` | the field that shows the cracks (`field`), how it is stored (`mode`, section 4) and your crack criterion (`threshold`, `clim`, `label`) |
+| `[steel]` | names of your steel parts if you export them; otherwise the anchor of the specification is drawn |
+| `[force]` | your force–displacement CSV: column names, `u_factor` (→ mm) and `F_factor` (→ kN, sign, × 2 for a half model) |
+
+Relative paths are relative to the config file. `check_model.py` tells you whether the config is right.
+
 
 ```
 cp configs/TEMPLATE_LDPM_edge_c1_100.toml configs/my_edge_c1_100.toml     # fill in the <...>

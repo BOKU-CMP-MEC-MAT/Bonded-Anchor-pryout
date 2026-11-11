@@ -1,0 +1,33 @@
+# ======================================================================================================================
+# EXAMPLE of a filled-in config (fictitious LDPM output), to show what the templates turn into.
+# The model here: half model z <= 0, lengths in metres, z axis vertical (up), one .vtu file per output step with the
+# crack opening on the facets, and a CSV with the reaction force of the half model in N.
+# ======================================================================================================================
+group = "Group Belgium"
+method = "LDPM"
+benchmark = "edge"
+case = "c1_100"
+
+[results]
+path = "results/edge_c1_100/facets_*.vtu"          # facets_000.vtu, facets_001.vtu, ...
+times = [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]   # time of each file (same unit as time_col below)
+
+[transform]
+scale = 1000.0                 # m -> mm
+axes = ["x", "z", "-y"]        # paper x = their x, paper y (up) = their z, paper z = minus their y
+mirror_z = true                # only the half z <= 0 was modelled
+
+[[damage]]
+field = "crack_opening"        # cell field on the facets, in m
+mode = "cells"
+threshold = 0.00005            # macro crack: opening >= 0.05 mm (in the model unit, m)
+clim = [0.00005, 0.0005]
+label = "crack opening $w$ [m]"
+
+[force]
+file = "results/edge_c1_100/load_displacement.csv"   # columns: time,u,RF
+time_col = "time"
+u_col = "u"
+F_col = "RF"
+u_factor = 1000.0              # m -> mm
+F_factor = 2.0e-3              # N -> kN and x 2 for the half model
