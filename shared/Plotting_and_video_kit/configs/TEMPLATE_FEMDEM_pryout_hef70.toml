@@ -1,0 +1,47 @@
+# ======================================================================================================================
+# TEMPLATE for the FEM-DEM group -- copy, rename, fill in the <...>; one config per benchmark case.
+# Run first:  python check_model.py configs/<this file>     -> all checks must say "ok"
+# ======================================================================================================================
+group = "<CIMNE Barcelona>"
+method = "FEMDEM"
+benchmark = "pryout"
+case = "hef70"
+
+[results]
+path = "<results/pryout/fem_*.vtu>"
+# times = [ ... ]                 # one per file if a glob is used
+
+[transform]
+scale = 1.0                       # 1000 if your model is in m
+axes = ["x", "y", "z"]
+translate = [0.0, 0.0, 0.0]
+mirror_z = false
+
+[[damage]]                        # continuum part: solid zone d >= 0.9 (same as GCDP)
+block = ""
+field = "<damage>"
+mode = "volume"
+threshold = 0.9                   # your macro-crack criterion; state it in label
+# region_field = "material"       # keep only the concrete if steel and concrete are in one grid
+# region_values = [1]
+
+# [[damage]]                      # optional second layer: detached DEM particles as spheres
+# block = ""
+# field = "<particle_flag>"
+# mode = "points"
+# threshold = 0.5
+# radius_field = "<radius>"       # or: radius = 1.5  (mm)
+
+[steel]
+blocks = []
+# region_field = "material"
+# region_values = [2, 3]
+
+[force]
+file = "<results/pryout/F_u.csv>"
+header = true
+delimiter = ","
+time_col = "time"
+u_col = "u"
+F_col = "F"
+F_factor = 1.0e-3

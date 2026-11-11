@@ -1,0 +1,43 @@
+# ======================================================================================================================
+# TEMPLATE for the discrete cohesive interface group -- copy, rename, fill in the <...>; one config per benchmark case.
+# Run first:  python check_model.py configs/<this file>     -> all checks must say "ok"
+# ======================================================================================================================
+group = "<RUB Bochum>"
+method = "DCI"                   # GCDP | LDPM | DCI | FEMDEM  (fixes the colour)
+benchmark = "edge"                # edge | pryout
+case = "c1_100"                   # edge: c1_50 | c1_100 | c1_150   pryout: hef70
+
+[results]
+# any PyVista-readable output: .pvd, .vtm, EnSight .case, or a glob of .vtk/.vtu files (one per step, sorted naturally)
+path = "<results/edge_c1_100/interfaces_*.vtu>"
+# with a glob, give the time (or any monotonic load parameter) of each file, same unit as [force] time_col:
+# times = [0.0, 0.1, 0.2, ...]
+# figure_step = -1                # step used by render_figure.py (default: last)
+
+[transform]                       # your model -> paper frame (mm; anchor axis x = z = 0; surface y = 0, concrete y < 0;
+scale = 1.0                       #  load towards +x; free edge at x = c1; symmetry plane z = 0)
+axes = ["x", "y", "z"]            # new x, y, z in terms of your axes, e.g. ["x", "-z", "y"] if your z is vertical up
+translate = [0.0, 0.0, 0.0]       # mm, applied after scale and axes
+mirror_z = false                  # true if you modelled the half z <= 0
+
+[[damage]]                        # DCI: interface elements with damage -> interface elements with d >= threshold
+block = ""                        # block name in a .vtm/.case ("" = the whole file); glob patterns allowed
+field = "<damage>"         # cell or point field; vectors are reduced to their magnitude (or component = 0/1/2)
+mode = "cells"                    # cells: facets/interfaces | volume: continuum field | points: particles (spheres)
+threshold = 0.9                   # your macro-crack criterion; state it in label
+clim = [0.9, 1.0]
+label = "interface damage $d$ [-]"
+
+[steel]
+blocks = []                       # names of anchor/fixture blocks if exported; empty -> reference anchor is drawn
+# reference = true                # force drawing the idealised anchor/washer/nut of the specification
+
+[force]                           # total shear load (x 2 for half models) vs. displacement of the loading point
+file = "<results/edge_c1_100/load_displacement.csv>"
+header = true                     # false: columns by index
+delimiter = ","                   # '\s+' for whitespace
+time_col = "time"                 # needed to synchronise the video with the result steps (or omit and give u_per_time)
+u_col = "u"
+F_col = "F"
+u_factor = 1.0                    # -> mm
+F_factor = 1.0e-3                 # -> kN, sign, x 2 for a half model
