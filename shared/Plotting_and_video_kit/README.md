@@ -23,9 +23,22 @@ Python ≥ 3.9 with
 ```
 pip install "pyvista>=0.43" vtk numpy pandas matplotlib pillow "imageio[ffmpeg]" tomli
 ```
-(`tomli` is only needed for Python < 3.11.) LaTeX is optional; the F–u plot uses it if `latex` is installed.
-Without a display (cluster, ssh): prefix the commands with `xvfb-run -a` (package `xvfb`), or use a VTK wheel with
-EGL/OSMesa off-screen rendering.
+(`tomli` is only needed for Python < 3.11.) Tested with Python 3.12, PyVista 0.46 and VTK 9.5 on Linux.
+LaTeX is optional; the F–u plot uses it if `latex` is installed.
+
+* **Desktop (Linux, Windows, macOS):** run the scripts with `python …`; no window opens, the pictures are rendered
+  off screen.
+* **Cluster or ssh without a display:** prefix the commands with `xvfb-run -a` (package `xvfb`), or use a VTK wheel
+  with EGL/OSMesa off-screen rendering.
+
+Run the scripts from the kit folder (`out/` is created in the current folder).
+
+**Input formats.** The kit reads every format PyVista reads: `.vtu`/`.vtk` (one file per output step), `.pvd`,
+`.vtm`, EnSight `.case`, and more. Codes that write only their own format must convert first, e.g. Abaqus `.odb` or
+GiD `.post.res` → VTK (with ParaView, or the export of your code). Export the concrete with the damage/crack field and,
+if possible, the steel parts.
+
+**Run time.** A figure takes seconds; a video takes about 5–8 minutes for 400–600 result steps (CPU).
 
 ## 2. Coordinate frame of the paper (all benchmarks), lengths in mm
 
@@ -50,25 +63,28 @@ Benchmark cases (`benchmark` / `case` in the config):
 | `edge` | `c1_150` | x [−350, 150], y [−300, 0], z ±620 | u = 5 mm | 64.99 ± 1.56 kN |
 | `pryout` | `hef70` | x ±250, y [−240, 0], z ±250 | u = 5 mm | 84.7 ± 9.5 kN |
 
+
 ## 3. Workflow (one config per benchmark case)
 
 ### Writing your config
 
 Each group writes one small TOML file per benchmark case (edge c1 = 50, 100, 150 and pryout hef = 70, i.e. four files).
 Copy the template of your method from `configs/` and replace everything in `<...>`;
-`configs/EXAMPLE_filled_LDPM_edge_c1_100.toml` shows a complete one.
+`configs/EXAMPLE_filled_LDPM_edge_c1_100.toml` shows a complete one. There is one template per method: for the other
+cases, copy it again and change `benchmark`, `case` and the paths.
 
 | section | what you fill in |
 |---|---|
 | top | `group`, `method` (`LDPM`, `DCI`, `FEMDEM`; sets the colour), `benchmark` (`edge`, `pryout`), `case` (`c1_50`, `c1_100`, `c1_150`, `hef70`) |
-| `[results]` | `path` to your 3D output (`.vtu`/`.vtk` per step with `*`, `.pvd`, `.vtm` or EnSight `.case`); with `*`, also `times` (one per file) |
-| `[transform]` | how your coordinates map onto the paper frame of section 2: `scale` (1000 for m), `axes`, `translate`, `mirror_z = true` for a half model |
+| `[results]` | `path` to your 3D output (`.vtu`/`.vtk` per step with `*`, `.pvd`, `.vtm` or EnSight `.case`); with `*`, also `times` (one per file). A single file (one output step) is enough for the figures; **the video needs the time series** |
+| `[transform]` | how your coordinates map onto the paper frame of section 2: `scale` (1000 for m), `axes`, `translate`, `mirror_z = true` for a half model (on either side, z ≤ 0 or z ≥ 0) |
 | `[[damage]]` | the field that shows the cracks (`field`), how it is stored (`mode`, section 4) and your crack criterion (`threshold`, `clim`, `label`) |
 | `[steel]` | names of your steel parts if you export them; otherwise the anchor of the specification is drawn |
-| `[force]` | your force–displacement CSV: column names, `u_factor` (→ mm) and `F_factor` (→ kN, sign, × 2 for a half model) |
+| `[force]` | your force–displacement CSV (section 5) |
 
 Relative paths are relative to the config file. `check_model.py` tells you whether the config is right.
 
+### Running it
 
 ```
 cp configs/TEMPLATE_LDPM_edge_c1_100.toml configs/my_edge_c1_100.toml     # fill in the <...>
@@ -81,6 +97,11 @@ python plot_force_displacement.py configs/my_edge_c1_50.toml configs/my_edge_c1_
 ```
 Everything is written to `out/` with the standard names `<method>_<group>_<benchmark>_<case>[_view].png|.mp4`
 and `..._Fu.csv`.
+
+**Which step is the paper figure.** `render_figure.py` draws the last result step. The paper shows the state at the
+**end of loading** (u = 5 mm, table of section 2). If your last output step is beyond that, set
+`figure_step = <index>` in `[results]` (0 = first step, −1 = last), or give it once on the command line with
+`--step <index>`.
 
 Views: `iso` (the paper view), `top`, `front` (section on the symmetry plane z = 0; the scene is cut there),
 `edge` (edge breakout only, looking at the free edge face).
@@ -100,37 +121,60 @@ Several layers can be combined (e.g. FEM-DEM: continuum `volume` + detached part
 damage the paper uses `threshold = 0.9`, `clim = [0.9, 1.0]`. **Each group chooses the criterion that marks a macro
 crack in its own model** (e.g. a crack opening for LDPM facets, the interface damage for the cohesive interfaces, the
 damage or fracture state for FEM-DEM): set `field`, `threshold` and `clim` accordingly, describe it in `label` (shown on
-the colour bar of the video), and state it when you send your results (section 6).
+the colour bar of the video), and state it with your results, since the paper gives it in the figure captions.
+A vector field (e.g. the crack opening vector) is reduced to its magnitude, or to one component with `component = 0/1/2`.
 If steel and concrete are in one grid, select by material with `region_field` / `region_values`.
 Steel parts: list their blocks in `[steel] blocks`; if you do not export them, the idealised anchor (and plate, washer,
 nut for pryout) of the specification is drawn instead.
 
 ## 5. Force–displacement and synchronisation of the video
 
-`[force]` reads a CSV (header or column indices, any delimiter). The load must be the **total** shear load in kN
-(`F_factor` handles N→kN, sign and ×2 for a half model); displacement in mm (`u_factor`). The video needs to know which
-displacement belongs to each result step; give **one** of
-* `time_col` in the force file, with the same time as your result files (`.pvd`/`.case` time values, or
-  `results.times` for a glob of files) — preferred;
-* `u_per_time` (u = factor · time);
-* `results.step_u = [...]`, the displacement of each result step.
+**Which force and which displacement.** All groups plot the same quantities, as in the paper:
+
+| benchmark | F | u |
+|---|---|---|
+| `edge` | total shear load (× 2 for a half model) | horizontal displacement u_x applied at the loading end of the fixture (the end of the L-beam) |
+| `pryout` | total shear load (× 2 for a half model) | horizontal displacement u_x of the plate edge at the height t_p/3 = 6.667 mm, where it is prescribed |
+
+**Reading the CSV.** `[force]` reads one CSV file:
+
+* with a header line: `header = true` (default), columns by name, e.g. `u_col = "u"`;
+* without a header: `header = false`, columns by number, starting at 0, e.g. `time_col = 0`, `F_col = 1`;
+* `delimiter`: detected automatically if not given; set it if that fails, e.g. `delimiter = ","` or
+  `delimiter = '\s+'` for spaces/tabs;
+* `F_factor` converts to kN, fixes the sign (the force must be positive) and applies × 2 for a half model, e.g.
+  `F_factor = -2e-3` for a negative reaction of a half model in N; `u_factor` converts to mm.
+
+If force and displacement are in **two files** (e.g. a reaction file and a displacement file, both against time),
+give the displacement file separately; it is interpolated onto the times of the force file:
+```
+[force]
+file = "RF_loading.csv"          # time, force
+header = false
+delimiter = '\s+'
+time_col = 0
+F_col = 1
+F_factor = -2e-3
+u_file = "U_loading.csv"         # time, displacement
+u_time_col = 0
+u_col = 1
+```
+
+**Synchronising the video.** The video needs the displacement at each result step; give **one** of
+* `time_col` in `[force]`, with the same time as your result files (`.pvd`/`.case` time values, or
+  `times` in `[results]` for a glob of files) — preferred;
+* `u_per_time` in `[force]` (u = factor · time);
+* `step_u = [...]` in `[results]`, the displacement of each result step.
 
 The video timing is fixed: 2.5 s intro card, 12 s evolution (the marker runs along your F–u curve at constant
 speed in time and the 3D panel shows the nearest result step), 1.5 s hold, 8 s orbit of the final pattern.
 For a smooth video export ≥ 50 result steps; `--max-steps N` makes a quick draft.
 
-## 6. What to send to the coordinator (per case)
-
-1. `out/<stem>_iso.png` (paper figure; do not rescale or annotate it),
-2. `out/<stem>.mp4`,
-3. `out/<stem>_Fu.csv` (+ the PDF of the F–u plot),
-4. your TOML config (so that the figure can be regenerated).
-5. one sentence on the crack / damage criterion you used (field and threshold) for the figure caption.
-
-## 7. Troubleshooting
+## 6. Troubleshooting
 
 * *no block matches*: the error lists the block names in your file; use one of them (glob patterns allowed).
 * *black / empty picture on a cluster*: run with `xvfb-run -a`, or `export PYVISTA_OFF_SCREEN=true` with an EGL VTK.
 * *EnSight with several time sets*: the set with the most steps is used; force another with `results.time_set`.
 * *picture shows only part of the cone*: the frame is fixed on purpose; check the `[transform]` with `check_model.py`.
 * *video jumps*: too few result steps exported, or the time of the force file does not match the result time.
+* *"the video needs a time series"*: `path` points to a single output step; export all steps (section 3).
