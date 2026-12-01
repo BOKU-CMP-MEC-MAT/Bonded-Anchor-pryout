@@ -26,11 +26,11 @@ threshold = 0.9                   # your macro-crack criterion; state it in labe
 # region_values = [1]
 
 # [[damage]]                      # optional second layer: detached DEM particles as spheres
-# block = ""
-# field = "<particle_flag>"
+# block = ""                      # GiD output via gid2vtk.py: block = "<name of the sphere MESH>", e.g. "DEM"
+# field = "<particle_flag>"       # gid2vtk.py: "particle" (= 1 on every particle)
 # mode = "points"
 # threshold = 0.5
-# radius_field = "<radius>"       # or: radius = 1.5  (mm)
+# radius_field = "<radius>"       # gid2vtk.py: "Radius"   (or: radius = 1.5  (mm))
 
 [steel]
 blocks = []

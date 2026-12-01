@@ -38,7 +38,9 @@ Run the scripts from the kit folder (`out/` is created in the current folder).
 `.vtm`, EnSight `.case`, and more. Codes that write only their own format must convert first, e.g. Abaqus `.odb` or
 GiD `.post.res` → VTK (with ParaView, or the export of your code). For GiD ASCII output (`.msh` + `.res`) use
 `python gid2vtk.py case.msh case.res out_dir`: it writes `out_dir/case.pvd` (one block per GiD mesh, Gauss-point
-results as cell data, nodal results as point data, all time steps), which you give as `[results] path`. Export the concrete with the damage/crack field and,
+results as cell data, nodal results as point data, all time steps), which you give as `[results] path`. DEM
+spheres become one point per particle with the point fields `Radius` and `particle` (= 1), so a `points` layer
+takes `field = "particle"`, `threshold = 0.5`, `radius_field = "Radius"`. Export the concrete with the damage/crack field and,
 if possible, the steel parts.
 
 **Run time.** A figure takes seconds; a video takes about 5–8 minutes for 400–600 result steps (CPU).
