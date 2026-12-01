@@ -41,7 +41,7 @@ CONCRETE_BOX = dict(color="#9aa3ad", opacity=0.14, ambient=0.6, diffuse=0.5)   #
 CONCRETE_OUTLINE = dict(color="#6b7480", line_width=1.5)
 DAMAGE_SURF = dict(ambient=0.5, diffuse=0.6, specular=0.0)
 STEEL = dict(color="#8d97a7", ambient=0.5, diffuse=0.6, smooth_shading=True)
-STEEL_OPACITY = {"edge": 0.45, "pryout": 0.35}
+STEEL_OPACITY = {"edge": 0.45, "pryout": 0.35, "calibration": 0.45}
 CAMERA_DISTANCE = 5000.0        # mm; parallel projection, so only the direction matters
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -73,6 +73,37 @@ def _edge_case(c1):
         free_edge_x=float(c1),
     )
 
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Calibration tests: curves of figures/calibration_tests.pdf (Paper_anchor_overleaf/scripts/generate_paper_figures.py)
+# ---------------------------------------------------------------------------------------------------------------------
+CALIBRATION_SOURCE = "../Calibration_concrete_Edgebreakout"     # experiments, relative to the kit folder
+EXP_TESTS = {"compression": dict(color="gray", alpha=0.45, lw=1.0), "tpb": dict(color=C_EXP, alpha=0.45, lw=1.0)}
+EXP_MEAN_CURVE = dict(color=C_EXP, lw=1.8)
+EXP_PEAK_LINE = dict(color=C_EXP, ls=":", lw=1.0)
+METHOD_LABELS = {"GCDP": "GCDP", "LDPM": "LDPM", "DCI": "Discrete Cohesive Interface", "FEMDEM": "FEM-DEM"}
+
+CURVES = {   # x / y of the 2D plots; csv = header of the standard CSV sent to the coordinator
+    "force_displacement": dict(xlabel=r"$u_x$ [mm]", ylabel=r"$F$ [kN]", video_xlabel=r"displacement $u_x$ [mm]",
+                               video_ylabel=r"total shear load $F$ [kN]", csv="u_mm,F_kN", suffix="Fu",
+                               info=r"$u_x = {x:5.2f}$ mm      $F = {y:6.1f}$ kN", yunit="kN"),
+    "stress_strain": dict(xlabel=r"Strain $\varepsilon$ [\textperthousand]", xlabel_mathtext="Strain $\\varepsilon$ [\u2030]",
+                          ylabel=r"Stress $\sigma$ [MPa]", video_xlabel="strain $\\varepsilon$ [\u2030]",
+                          video_ylabel=r"stress $\sigma$ [MPa]", csv="strain_permille,stress_MPa", suffix="sigma_eps",
+                          info="$\\varepsilon = {x:5.2f}$ \u2030      $\\sigma = {y:5.1f}$ MPa", yunit="MPa"),
+    "f_cmod": dict(xlabel=r"CMOD [mm]", ylabel=r"Load $F$ [kN]", video_xlabel=r"CMOD [mm]", video_ylabel=r"load $F$ [kN]",
+                   csv="CMOD_mm,F_kN", suffix="F_CMOD", info=r"CMOD $= {x:5.3f}$ mm      $F = {y:5.2f}$ kN", yunit="kN"),
+}
+CALIB_2D = {   # kind = specimen: experiments read by rr_core.experiment; xlim / ylim = fixed axes of the paper figure
+    "cube": dict(kind="specimen", curve="stress_strain", area=150.0 ** 2, height=150.0, xlim=(0.0, 10.0),
+                 ylim=(0.0, 46.0), u_end=10.0,
+                 exp=dict(source="compression", csv="Cube_compression/E1CuCNomAge27curingmoist_cured_all_curves_wide.csv")),
+    "cylinder": dict(kind="specimen", curve="stress_strain", area=np.pi * 75.0 ** 2, height=300.0, xlim=(0.0, 10.0),
+                     ylim=(0.0, 46.0), u_end=10.0,
+                     exp=dict(source="compression", csv="Cylinder_2_1/E1CyCNomAge28curingmoist_cured_all_curves_wide.csv")),
+    "tpb": dict(kind="specimen", curve="f_cmod", xlim=(0.0, 1.0), ylim=(0.0, 6.0), u_end=1.0,
+                exp=dict(source="tpb", xlsx="Three_point_bending/E1_TPB_data.xlsx")),
+}
 
 BENCHMARKS = {
     "edge": dict(
@@ -107,7 +138,53 @@ BENCHMARKS = {
             "front": dict(direction=(0, 0, 1), up=(0, 1, 0), half=True),
         },
     ),
+    # Calibration tests of the concrete (batch E1). 3D look = the anchors' (figures/calibration_damage_*.png); 2D curves
+    # and experiments = figures/calibration_tests.pdf (CALIB_2D below). Cube frame: x, z in [-75, 75], y in [0, 150].
+    # TPB frame: x along the beam (midspan x = 0), y up (beam bottom y = 0), z across the width (mid-width z = 0).
+    # Cylinder frame: y = cylinder axis (bottom face y = 0), x and z horizontal, axis at x = z = 0.
+    "calibration": dict(
+        cases={
+            "tpb": dict(
+                title="Notched three-point bending", short="notched TPB",
+                box=(-200.0, 200.0, 0.0, 100.0, -50.0, 50.0),             # 400 x 100 x 100 beam, span 300
+                extent=(-200.0, 200.0, -15.0, 115.0, -60.0, 60.0),       # beam + rollers
+                ccd=None, free_edge_x=None, **CALIB_2D["tpb"],
+                reference_steel=[("cyl", (-150.0, -7.5, 0.0), (0, 0, 1), 7.5, 120.0),    # supports
+                                 ("cyl", (150.0, -7.5, 0.0), (0, 0, 1), 7.5, 120.0),
+                                 ("cyl", (0.0, 107.5, 0.0), (0, 0, 1), 7.5, 120.0)],     # loading roller
+                window=(1500, 900),
+                views={"iso": dict(direction=(0.45, 0.40, 0.85), up=(0, 1, 0)),
+                       "front": dict(direction=(0, 0, 1), up=(0, 1, 0), half=True)},
+            ),
+            "cylinder": dict(
+                title="Cylinder compression", short="cylinder 150 x 300",
+                box=(-75.0, 75.0, 0.0, 300.0, -75.0, 75.0),
+                envelope=dict(kind="cylinder", radius=75.0),             # translucent cylinder instead of the box
+                extent=(-95.0, 95.0, -12.0, 312.0, -95.0, 95.0),         # cylinder + platens
+                ccd=None, free_edge_x=None, **CALIB_2D["cylinder"],
+                reference_steel=[("cyl", (0.0, -6.0, 0.0), (0, 1, 0), 95.0, 12.0),       # platens
+                                 ("cyl", (0.0, 306.0, 0.0), (0, 1, 0), 95.0, 12.0)],
+                window=(1100, 1500),
+                views={"iso": dict(direction=(0.0, 0.18, 1.0), up=(0, 1, 0)),
+                       "front": dict(direction=(0, 0, 1), up=(0, 1, 0), half=True)},
+            ),
+            "cube": dict(
+                title="Cube compression", short="cube 150",
+                box=(-75.0, 75.0, 0.0, 150.0, -75.0, 75.0),
+                extent=(-75.0, 75.0, -12.0, 162.0, -75.0, 75.0),         # cube + platens
+                ccd=None, free_edge_x=None, **CALIB_2D["cube"],
+                reference_steel=[("box", (-75.0, 75.0, -12.0, 0.0, -75.0, 75.0)),          # platens
+                                 ("box", (-75.0, 75.0, 150.0, 162.0, -75.0, 75.0))],
+                window=(1300, 1300),
+                views={"iso": dict(direction=(0.62, 0.45, 0.78), up=(0, 1, 0)),
+                       "front": dict(direction=(0, 0, 1), up=(0, 1, 0), half=True)},
+            ),
+        },
+        window=(1400, 1100),
+        views={"iso": dict(direction=(0.45, 0.40, 0.85), up=(0, 1, 0))},
+    ),
 }
+# A case may override the benchmark's "window" and "views" (geometry only; the look is the same for every benchmark).
 # half=True: the scene is cut at z = 0 and shows the section through the anchor axis (z <= 0 kept)
 FIT_MARGIN = 1.04               # extent fills the picture up to this margin
 
@@ -160,6 +237,11 @@ def apply_paper_style(usetex=None):
                    "axes.formatter.use_mathtext": True})
     mpl.rcParams.update(rc)
     return usetex
+
+
+def legend_right(fig, handles, right=0.75, y=0.5, **kw):
+    """Common legend in a column to the right of the axes; call after tight_layout(rect=(0, 0, right, 1))."""
+    return fig.legend(handles=handles, loc="center left", ncol=1, frameon=True, bbox_to_anchor=(right + 0.01, y), **kw)
 
 
 def legend_below(fig, handles, ncol=3, y=-0.005, **kw):

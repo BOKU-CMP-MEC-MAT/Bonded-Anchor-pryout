@@ -1,0 +1,36 @@
+# PAPER REFERENCE (Table edge breakout, c1 = 100 mm: 44.3 kN; damage figure). Reproduces the GCDP result of the paper from the round-robin repository.
+# Forces: repository CSVs (authoritative).  3D: full EnSight series if available locally, else the repository snapshot.
+# export RR_REPO=<checkout of BOKU-CMP-MEC-MAT/Numerical_Round_Robin_Test_2026>
+group = "BOKU Vienna"
+method = "GCDP"
+benchmark = "edge"
+case = "c1_100"
+variant = "s031"
+repo_run = "03_edge_breakout/c1_100/setups/s031_csection/runs/2026-10-06_LEO5_8021059"
+
+[results]
+path = "~/data/EB_c1_100_csection/esExport.case"                       # full series (needed for the video)
+heavy_data = "BOKU cluster archive of the run (ask the coordinator)"
+snapshot = "$RR_REPO/tests/03_edge_breakout/c1_100/setups/s031_csection/runs/2026-10-06_LEO5_8021059/snapshot.vtm"
+
+[transform]
+mirror_z = true                   # half model z <= 0
+
+[[damage]]
+block = "concrete"
+field = "damage"
+mode = "volume"
+
+[steel]
+blocks = ["steel"]
+
+[force]
+file = "$RR_REPO/tests/03_edge_breakout/c1_100/setups/s031_csection/runs/2026-10-06_LEO5_8021059/RF_loading.csv"
+header = false
+delimiter = '\s+'
+time_col = 0
+F_col = 1
+F_factor = -2e-3                  # factor_to_full = 2, N -> kN, solver sign
+u_file = "$RR_REPO/tests/03_edge_breakout/c1_100/setups/s031_csection/runs/2026-10-06_LEO5_8021059/U_loading.csv"
+u_time_col = 0
+u_col = 1

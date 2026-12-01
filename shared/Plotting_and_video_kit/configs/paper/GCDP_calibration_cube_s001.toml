@@ -1,0 +1,28 @@
+# PAPER REFERENCE (Fig. calibration tests (a), cube: curve only, no damage figure). Seed 3.
+# The run uc-cube-s001 is not pushed to the round-robin repository yet (repo commit c5473155); until it is, it comes
+# from the BOKU archive (ask the coordinator), unpacked to $CUBE_RUN.
+# export CUBE_RUN=<unpacked UNI_cube_rf_s3>   (generate_paper_figures.py uses ~/data/UNI_cube_rf_s3)
+group = "BOKU Vienna"
+method = "GCDP"
+benchmark = "calibration"
+case = "cube"
+variant = "s001"
+
+[results]
+path = "$CUBE_RUN/esExport.case"  # 3D output not archived; only the curves are used
+
+[[damage]]
+field = "damage"
+mode = "volume"
+
+[force]                           # sigma = |RF| / 150^2, eps = |U| / 150 (platen to platen)
+file = "$CUBE_RUN/RF_loading.csv"
+header = false
+delimiter = '\s+'
+time_col = 0
+F_col = 1
+F_factor = 1.0e-3                 # N -> kN
+u_file = "$CUBE_RUN/U_loading.csv"
+u_time_col = 0
+u_col = 1
+abs = true

@@ -1,0 +1,32 @@
+# PAPER REFERENCE (Fig. calibration damage, TPB: end of the analysis). GCDP quarter model, mirrored to the full beam.
+# export RR_REPO=<checkout of BOKU-CMP-MEC-MAT/Numerical_Round_Robin_Test_2026>
+group = "BOKU Vienna"
+method = "GCDP"
+benchmark = "calibration"
+case = "tpb"
+variant = "s010"
+repo_run = "02_three_point_bending/notched_prism/setups/s010_notch5_line_epsF0032/runs/2026-10-01_LEO5_7980004"
+
+[results]
+path = "~/data/TPB_notch5_epsF0032/esExport.case"      # local copy of the run's EnSight output (identical deck)
+heavy_data = "BOKU cluster archive of the run (ask the coordinator)"
+
+[transform]
+mirror = ["x", "z"]               # quarter model: symmetry at midspan x = 0 and mid-width z = 0
+
+[[damage]]
+block = "concrete"
+field = "damage"
+mode = "volume"
+
+[force]                           # calibration figure: F = 4 |RF| of the quarter model, CMOD column of CMOD.csv
+file = "$RR_REPO/tests/02_three_point_bending/notched_prism/setups/s010_notch5_line_epsF0032/runs/2026-10-01_LEO5_7980004/RF_loading.csv"
+header = false
+delimiter = '\s+'
+time_col = 0
+F_col = 1
+F_factor = 4.0e-3                 # N -> kN, x 4 for the quarter model
+u_file = "$RR_REPO/tests/02_three_point_bending/notched_prism/setups/s010_notch5_line_epsF0032/runs/2026-10-01_LEO5_7980004/CMOD.csv"
+u_time_col = 0
+u_col = 1
+abs = true

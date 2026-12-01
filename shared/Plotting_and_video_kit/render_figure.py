@@ -22,7 +22,7 @@ def render(cfg, view, step, out):
     series = C.Series(C.select_results(cfg))
     k = series.index(step)
     print(f"{C.out_stem(cfg)}: step {k} of {len(series)} (time {series.times[k]:g}), view {view}")
-    window = S.BENCHMARKS[cfg["benchmark"]]["window"]
+    window = C.case_window(cfg)
     scene = C.Scene(cfg, window, view)
     scene.update(series.read(k))
     img = scene.screenshot()
@@ -43,7 +43,7 @@ def main():
     cfg = C.load_config(a.config)
     os.makedirs(a.outdir, exist_ok=True)
     step = a.step if a.step is not None else int(cfg["results"].get("figure_step", -1))
-    views = list(S.BENCHMARKS[cfg["benchmark"]]["views"]) if a.all_views else [a.view]
+    views = list(C.case_views(cfg)) if a.all_views else [a.view]
     for v in views:
         render(cfg, v, step, os.path.join(a.outdir, f"{C.out_stem(cfg)}_{v}.png"))
 

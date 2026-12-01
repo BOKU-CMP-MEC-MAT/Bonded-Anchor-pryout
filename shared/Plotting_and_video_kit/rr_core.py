@@ -84,6 +84,15 @@ def case_spec(cfg):
     return S.BENCHMARKS[cfg["benchmark"]]["cases"][cfg["case"]]
 
 
+def case_views(cfg):
+    """Views of the case (a case may override those of its benchmark)."""
+    return case_spec(cfg).get("views", S.BENCHMARKS[cfg["benchmark"]]["views"])
+
+
+def case_window(cfg):
+    return tuple(case_spec(cfg).get("window", S.BENCHMARKS[cfg["benchmark"]]["window"]))
+
+
 def method_color(cfg):
     return cfg.get("color") or S.METHODS.get(cfg["method"], {}).get("color", "#555555")
 
@@ -226,13 +235,15 @@ def to_paper_frame(mesh, cfg):
     M = transform_matrix(tr)
     if not np.allclose(M, np.eye(4)):
         mesh = mesh.transform(M, inplace=False, transform_all_input_vectors=True)
-    if tr.get("mirror_z", False):
-        mesh = _mirror(mesh)
+    axes = [a.lower() for a in tr.get("mirror", [])] + (["z"] if tr.get("mirror_z", False) else [])
+    for a in dict.fromkeys(axes):              # e.g. mirror = ["x", "z"] for a quarter model
+        mesh = _mirror(mesh, a)
     return mesh
 
 
-def _mirror(mesh):
-    ref = mesh.reflect((0, 0, 1), point=(0, 0, 0), transform_all_input_vectors=True)
+def _mirror(mesh, axis="z"):
+    normal = {"x": (1, 0, 0), "y": (0, 1, 0), "z": (0, 0, 1)}[axis]
+    ref = mesh.reflect(normal, point=(0, 0, 0), transform_all_input_vectors=True)
     if mesh.n_cells == 0:                                      # point clouds
         return pv.PolyData(np.vstack([mesh.points, ref.points])) if not mesh.point_data else _merge_points(mesh, ref)
     return mesh.merge(ref, merge_points=True)
@@ -373,7 +384,7 @@ def steel_geometry(data, cfg):
         if st.get("warp_field"):
             m = m.warp_by_vector(st["warp_field"], factor=float(st.get("warp_factor", 1.0)))
         parts.append(m.extract_surface(pass_pointid=False, pass_cellid=False))
-    if st.get("reference", not blocks):
+    if st.get("reference", not blocks) and case_spec(cfg)["reference_steel"]:
         parts.append(reference_steel(case_spec(cfg)))
     return pv.merge(parts) if parts else None
 
@@ -408,12 +419,25 @@ class Scene:
             self.pl.enable_anti_aliasing("ssaa")
         except Exception:
             pass
-        self.half = S.BENCHMARKS[cfg["benchmark"]]["views"][view].get("half", False)
+        self.half = case_views(cfg)[view].get("half", False)
         box = list(self.spec["box"])
         if self.half:
             box[5] = 0.0
-        self.pl.add_mesh(pv.Box(bounds=box), **S.CONCRETE_BOX)
-        self.pl.add_mesh(pv.Box(bounds=box).outline(), **S.CONCRETE_OUTLINE)
+        env = self.spec.get("envelope")
+        if env and env.get("kind") == "cylinder":              # axis along y
+            r, y0, y1 = float(env["radius"]), box[2], box[3]
+            body = pv.Cylinder(center=(0, 0.5 * (y0 + y1), 0), direction=(0, 1, 0), radius=r, height=y1 - y0,
+                               resolution=120)
+            if self.half:
+                body = body.clip(normal=(0, 0, 1), origin=(0, 0, 0), invert=True)
+            self.pl.add_mesh(body, smooth_shading=True, **S.CONCRETE_BOX)
+            for y in (y0, y1):
+                rim = pv.Circle(radius=r, resolution=120).rotate_x(90, inplace=False).translate((0, y, 0), inplace=False)
+                self.pl.add_mesh(rim.extract_feature_edges(boundary_edges=True, feature_edges=False,
+                                                           manifold_edges=False), **S.CONCRETE_OUTLINE)
+        else:
+            self.pl.add_mesh(pv.Box(bounds=box), **S.CONCRETE_BOX)
+            self.pl.add_mesh(pv.Box(bounds=box).outline(), **S.CONCRETE_OUTLINE)
         self.camera = fit_camera(cfg, view, self.window)
         apply_camera(self.pl, self.camera)
 
@@ -463,10 +487,10 @@ def _corners(b):
 
 def fit_camera(cfg, view, window):
     """Parallel projection that fits the reference extent of the case into the window (deterministic)."""
-    bm = S.BENCHMARKS[cfg["benchmark"]]
-    if view not in bm["views"]:
-        sys.exit(f"view must be one of {list(bm['views'])}")
-    v = bm["views"][view]
+    views = case_views(cfg)
+    if view not in views:
+        sys.exit(f"view must be one of {list(views)}")
+    v = views[view]
     d, u, r = _basis(v["direction"], v["up"])
     P = _corners(case_spec(cfg)["extent"])
     sx, sy = P @ r, P @ u
@@ -539,19 +563,111 @@ def read_force(cfg):
         sys.exit("[force]: give u_col, or u_file, or u_per_time")
     u = u * float(fc.get("u_factor", 1.0))
     F = F * float(fc.get("F_factor", 1.0))
+    if fc.get("abs", False):                              # |U|, |RF| as in the paper scripts
+        u, F = np.abs(u), np.abs(F)
     if "t_scale" in fc and t is not None:
         t = t * float(fc["t_scale"])
-    return dict(t=t, u=u, F=F)
+    x, y = to_plot_units(cfg, u, F)
+    return dict(t=t, u=u, F=F, x=x, y=y)
+
+
+def curve_kind(cfg_or_spec):
+    spec = cfg_or_spec if "box" in cfg_or_spec else case_spec(cfg_or_spec)
+    return spec.get("curve", "force_displacement")
+
+
+def to_plot_units(cfg, u, F):
+    """x, y of the 2D plots from the [force] columns:
+    force_displacement: u [mm], F [kN];  f_cmod: CMOD [mm], F [kN];
+    stress_strain: input = "force_displacement" (default): u = shortening platen to platen [mm], F = total load [kN]
+                   -> strain = u / H [permille], stress = F / A [MPa] (nominal H, A of the specimen);
+                   input = "stress_strain": u_col = strain, F_col = stress, converted by u_factor to permille and by
+                   F_factor to MPa."""
+    spec = case_spec(cfg)
+    if curve_kind(spec) != "stress_strain":
+        return u, F
+    if cfg.get("force", {}).get("input", "force_displacement") == "stress_strain":
+        return u, F
+    return u / spec["height"] * 1000.0, F * 1000.0 / spec["area"]
 
 
 def step_displacements(cfg, series, force):
     """Displacement of the loading point at each result step."""
     fc = cfg.get("force", {})
     t = series.times
-    if "step_u" in cfg["results"]:
-        return np.asarray(cfg["results"]["step_u"], float)
+    if "step_u" in cfg["results"]:            # loading-point displacement (CMOD, shortening) of each step, as u_col
+        u = np.asarray(cfg["results"]["step_u"], float)
+        return to_plot_units(cfg, u, np.zeros_like(u))[0]
     if force is not None and force["t"] is not None:
-        return np.interp(t, force["t"], force["u"])
+        return np.interp(t, force["t"], force["x"])
     if "u_per_time" in fc:
-        return t * float(fc["u_per_time"]) * float(fc.get("u_factor", 1.0))
+        u = t * float(fc["u_per_time"]) * float(fc.get("u_factor", 1.0))
+        return to_plot_units(cfg, u, np.zeros_like(u))[0]
     return np.linspace(0, case_spec(cfg)["u_end"], len(t))
+
+
+# =====================================================================================================================
+# Experimental reference of the 2D plots
+# =====================================================================================================================
+_EXP_CACHE = {}
+
+
+def experiment(spec):
+    """Measured curves of a calibration test, read from the files the paper uses (rr_style.CALIBRATION_SOURCE):
+    dict(tests=[(x, y), ...], mean=(x, y) or None, peak=<dotted line>, peaks=[...], style=<line style of the tests>)
+    compression: wide CSV (strain -> permille, stress MPa), mean = its MEAN columns, peak = max of the mean curve;
+    tpb: raw xlsx (CMOD mm, F N -> kN), no mean curve, peak = mean of the peak loads."""
+    e = spec["exp"]
+    key = e.get("csv") or e.get("xlsx")
+    if key in _EXP_CACHE:
+        return _EXP_CACHE[key]
+    import pandas as pd
+    src = os.path.join(os.path.dirname(os.path.abspath(__file__)), S.CALIBRATION_SOURCE)
+    path = os.path.join(src, key)
+    if not os.path.exists(path):
+        sys.exit(f"experimental data not found: {path}\n  (the kit must stay in shared/ next to Calibration_concrete_Edgebreakout)")
+    if e["source"] == "compression":
+        d = pd.read_csv(path)
+        names = [c[:-2] for c in d.columns if c.endswith("_X") and c != "MEAN_X"]
+        tests = [(d[f"{n}_X"].dropna().to_numpy() * 1000, d[f"{n}_Y"].dropna().to_numpy()) for n in names]
+        mean = (d["MEAN_X"].dropna().to_numpy() * 1000, d["MEAN_Y"].dropna().to_numpy())
+        peaks = [float(y.max()) for _, y in tests]
+        out = dict(tests=tests, mean=mean, peak=float(mean[1].max()), peaks=peaks, style=S.EXP_TESTS["compression"])
+    else:
+        sheets = pd.read_excel(path, sheet_name=None, header=None, skiprows=6)
+        tests = []
+        for v in sheets.values():
+            v = v.apply(pd.to_numeric, errors="coerce").dropna()
+            tests.append((v[0].to_numpy(), v[1].to_numpy() / 1000))
+        peaks = [float(y.max()) for _, y in tests]
+        out = dict(tests=tests, mean=None, peak=float(np.mean(peaks)), peaks=peaks, style=S.EXP_TESTS["tpb"])
+    _EXP_CACHE[key] = out
+    return out
+
+
+def draw_experiment(ax, spec, part="all", lw_scale=1.0, label_tests="Individual tests"):
+    """Experimental reference in the look of the paper. Anchors: mean +- std band of F_max; calibration tests:
+    part "curves" = individual curves + mean curve, part "lines" = dotted line at the mean peak. The paper draws the curves, then the models, then the lines (order of the layers)."""
+    if spec.get("kind") != "specimen":
+        if part in ("all", "curves"):
+            e = spec["exp"]
+            ax.axhspan(e["mean"] - e["std"], e["mean"] + e["std"], **S.EXP_BAND)
+            ax.axhline(e["mean"], **S.EXP_MEAN)
+        return
+    ex = experiment(spec)
+    if part in ("all", "curves"):
+        st = dict(ex["style"], lw=ex["style"]["lw"] * lw_scale)
+        for k, (x, y) in enumerate(ex["tests"]):
+            ax.plot(x, y, **st, label=label_tests if k == 0 else None)
+        if ex["mean"] is not None:
+            ax.plot(*ex["mean"], **dict(S.EXP_MEAN_CURVE, lw=S.EXP_MEAN_CURVE["lw"] * lw_scale), label="Mean")
+    if part in ("all", "lines"):
+        ax.axhline(ex["peak"], **S.EXP_PEAK_LINE)
+
+
+def exp_peak(spec):
+    """(mean, std) of the experimental peak in the units of the plot."""
+    if spec.get("kind") != "specimen":
+        return spec["exp"]["mean"], spec["exp"]["std"]
+    p = experiment(spec)["peaks"]
+    return float(np.mean(p)), float(np.std(p, ddof=1))

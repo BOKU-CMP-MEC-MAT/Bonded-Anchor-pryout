@@ -1,0 +1,33 @@
+# PAPER REFERENCE (Fig. calibration damage, cylinder: post-peak frame u = 1.56 mm, |RF| < 5 % of peak). Seed 3.
+# export RR_REPO=<checkout of BOKU-CMP-MEC-MAT/Numerical_Round_Robin_Test_2026>
+group = "BOKU Vienna"
+method = "GCDP"
+benchmark = "calibration"
+case = "cylinder"
+variant = "s002"
+repo_run = "01_uniaxial_compression/cylinder/setups/s002_explicit_rf_amr_epsF0032/runs/2026-10-17_LEO5_8095207"
+
+[results]
+path = "~/data/UNI_cylinder_s002_s3/esExport.case"     # full series is on LEO5 only (20 GB)
+heavy_data = "BOKU cluster archive of the run (ask the coordinator)"
+snapshot = "$RR_REPO/tests/01_uniaxial_compression/cylinder/setups/s002_explicit_rf_amr_epsF0032/runs/2026-10-17_LEO5_8095207/snapshot.vtm"
+
+[transform]
+axes = ["x", "z", "-y"]           # model axis z -> paper y (vertical)
+
+[[damage]]
+block = "concrete"
+field = "damage"
+mode = "volume"
+
+[force]                           # calibration figure: sigma = |RF| / (pi 75^2), eps = |U| / 300 (platen to platen)
+file = "$RR_REPO/tests/01_uniaxial_compression/cylinder/setups/s002_explicit_rf_amr_epsF0032/runs/2026-10-17_LEO5_8095207/RF_loading.csv"
+header = false
+delimiter = '\s+'
+time_col = 0
+F_col = 1
+F_factor = 1.0e-3                 # N -> kN
+u_file = "$RR_REPO/tests/01_uniaxial_compression/cylinder/setups/s002_explicit_rf_amr_epsF0032/runs/2026-10-17_LEO5_8095207/U_loading.csv"
+u_time_col = 0
+u_col = 1
+abs = true

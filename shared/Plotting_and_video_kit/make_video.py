@@ -54,23 +54,31 @@ class Layout:
         # F-u chart
         x0 = rw / W + 0.065
         ax = self.ax = fig.add_axes([x0, 0.31, 0.97 - x0, 0.45])
-        exp = spec["exp"]
-        ax.axhspan(exp["mean"] - exp["std"], exp["mean"] + exp["std"], **S.EXP_BAND)
-        ax.axhline(exp["mean"], **S.EXP_MEAN, label=rf"experiment, mean $\pm$ std ({exp['mean']:.1f} kN)")
+        self.cv = cv = S.CURVES[C.curve_kind(spec)]
+        specimen = spec.get("kind") == "specimen"
+        C.draw_experiment(ax, spec, "curves", lw_scale=1.4, label_tests="experiments")
+        C.draw_experiment(ax, spec, "lines")
+        if not specimen:
+            exp = spec["exp"]
+            ax.lines[-1].set_label(rf"experiment, mean $\pm$ std ({exp['mean']:.1f} kN)")
         self.has_force = force is not None
         if self.has_force:
-            ax.plot(force["u"], force["F"], color="0.75", lw=1.6, zorder=2)
+            ghost = dict(color=col, alpha=0.3) if specimen else dict(color="0.75")   # grey = experiments there
+            ax.plot(force["x"], force["y"], lw=1.6, zorder=2, **ghost)
             self.line, = ax.plot([], [], color=col, lw=2.8, zorder=3, label=cfg["method"])
             self.dot, = ax.plot([], [], "o", ms=11, color=col, mec="white", mew=1.5, zorder=4)
-            umax = max(spec["u_end"], float(np.nanmax(force["u"])))
-            fmax = max(float(np.nanmax(force["F"])), exp["mean"] + exp["std"])
         else:
             self.line = self.dot = None
-            umax, fmax = spec["u_end"], exp["mean"] + exp["std"]
-        ax.set_xlim(0, 1.02 * umax)
-        ax.set_ylim(0, 1.15 * fmax)
-        ax.set_xlabel(r"displacement $u_x$ [mm]")
-        ax.set_ylabel(r"total shear load $F$ [kN]")
+        if specimen:                                         # fixed axes of the paper figure
+            ax.set_xlim(*spec["xlim"]); ax.set_ylim(*spec["ylim"])
+        else:
+            pk = exp["mean"] + exp["std"]
+            umax = max(spec["u_end"], float(np.nanmax(force["x"]))) if self.has_force else spec["u_end"]
+            fmax = max(float(np.nanmax(force["y"])), pk) if self.has_force else pk
+            ax.set_xlim(0, 1.02 * umax)
+            ax.set_ylim(0, 1.15 * fmax)
+        ax.set_xlabel(cv["video_xlabel"])
+        ax.set_ylabel(cv["video_ylabel"])
         ax.legend(loc="lower left", bbox_to_anchor=(-0.02, 1.01), frameon=False, ncol=1)
         self.info = fig.text(x0, 0.195, "", fontsize=18, ha="left", va="center")
         # damage colour bar
@@ -78,7 +86,8 @@ class Layout:
         cb = fig.colorbar(ScalarMappable(Normalize(*clim), S.DAMAGE_CMAP), cax=cax, orientation="horizontal")
         cb.set_label(label, fontsize=16)
         cb.ax.tick_params(labelsize=14)
-        fig.text(x0, 0.018, "translucent: concrete block,  grey: steel", fontsize=13, color="0.4")
+        fig.text(x0, 0.018, "translucent: concrete " + ("specimen,  grey: platens / rollers" if specimen else
+                                                          "block,  grey: steel"), fontsize=13, color="0.4")
         self.intro = None
 
     def set_intro(self, cfg, spec, alpha):
@@ -104,10 +113,10 @@ class Layout:
     def frame(self, img, u=None, F=None, upto=None, force=None):
         self.im.set_data(img)
         if self.has_force and u is not None:
-            m = force["u"] <= u + 1e-12 if upto is None else np.arange(len(force["u"])) <= upto
-            self.line.set_data(force["u"][m], force["F"][m])
+            m = force["x"] <= u + 1e-12 if upto is None else np.arange(len(force["x"])) <= upto
+            self.line.set_data(force["x"][m], force["y"][m])
             self.dot.set_data([u], [F])
-            self.info.set_text(rf"$u_x = {u:5.2f}$ mm      $F = {F:6.1f}$ kN")
+            self.info.set_text(self.cv["info"].format(x=u, y=F))
         self.fig.canvas.draw()
         return np.asarray(self.fig.canvas.buffer_rgba())[..., :3].copy()
 
@@ -146,14 +155,14 @@ def main():
     if use_time:
         s_steps = t_steps
         s_frames = np.linspace(t_steps[0], t_steps[-1], n_evo)
-        u_frames = np.interp(s_frames, force["t"], force["u"])
-        F_frames = np.interp(s_frames, force["t"], force["F"])
+        u_frames = np.interp(s_frames, force["t"], force["x"])
+        F_frames = np.interp(s_frames, force["t"], force["y"])
         upto = [int(np.searchsorted(force["t"], s, side="right")) - 1 for s in s_frames]
     else:
         s_steps = us
         u_frames = np.linspace(us[0], us[-1], n_evo)
         s_frames = u_frames
-        F_frames = np.interp(u_frames, force["u"], force["F"]) if force is not None else np.zeros(n_evo)
+        F_frames = np.interp(u_frames, force["x"], force["y"]) if force is not None else np.zeros(n_evo)
         upto = [None] * n_evo
     candidates = np.arange(len(series))
     if a.max_steps and len(series) > a.max_steps:
@@ -166,7 +175,7 @@ def main():
 
     def render_step(k):
         if k not in cache:
-            print(f"  step {k}/{len(series) - 1}  t = {t_steps[k]:.4g}  u = {us[k]:.3f} mm", flush=True)
+            print(f"  step {k}/{len(series) - 1}  t = {t_steps[k]:.4g}  x = {us[k]:.4g}", flush=True)
             scene.update(series.read(k), log=False)
             cache.clear()                          # only the current step is needed (frames are monotonic)
             cache[k] = scene.screenshot()

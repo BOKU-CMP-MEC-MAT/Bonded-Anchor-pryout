@@ -1,0 +1,35 @@
+# PAPER REFERENCE (damage figure (a): 121.2 kN). NOTE: superseded setup; the repository has no snapshot of this run.. Reproduces the GCDP result of the paper from the round-robin repository.
+# Forces: repository CSVs (authoritative).  3D: full EnSight series if available locally, else the repository snapshot.
+# export RR_REPO=<checkout of BOKU-CMP-MEC-MAT/Numerical_Round_Robin_Test_2026>
+group = "BOKU Vienna"
+method = "GCDP"
+benchmark = "pryout"
+case = "hef70"
+variant = "s027"
+repo_run = "04_pryout/hef70/setups/s027_explicit_h4mm_amrinit2mm_bulkvisc/runs/2026-09-20_LEO5_7852877"
+
+[results]
+path = "~/data/PO_hef70_initrefined/esExport.case"                       # full series (needed for the video)
+heavy_data = "BOKU cluster archive of the run (ask the coordinator)"
+
+[transform]
+mirror_z = true                   # half model z <= 0
+
+[[damage]]
+block = "concrete"
+field = "damage"
+mode = "volume"
+
+[steel]
+blocks = ["anchor", "plate", "washer", "nut"]
+
+[force]
+file = "$RR_REPO/tests/04_pryout/hef70/setups/s027_explicit_h4mm_amrinit2mm_bulkvisc/runs/2026-09-20_LEO5_7852877/RF_loading.csv"
+header = false
+delimiter = '\s+'
+time_col = 0
+F_col = 1
+F_factor = -2e-3                  # factor_to_full = 2, N -> kN, solver sign
+u_file = "$RR_REPO/tests/04_pryout/hef70/setups/s027_explicit_h4mm_amrinit2mm_bulkvisc/runs/2026-09-20_LEO5_7852877/U_loading.csv"
+u_time_col = 0
+u_col = 1

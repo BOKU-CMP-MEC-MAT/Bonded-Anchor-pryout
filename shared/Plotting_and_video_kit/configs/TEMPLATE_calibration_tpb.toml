@@ -1,0 +1,36 @@
+# ======================================================================================================================
+# TEMPLATE for the calibration test "tpb" (concrete batch E1), any method -- copy, rename, fill in the <...>.
+# Paper frame (mm): x along the span (x = 0 at mid-span and notch), y in [0, 100] (bottom face y = 0), z in [-50, 50]
+# Curve: total load F [kN] against CMOD [mm] (x 4 for a quarter model, x 2 for a half model: F_factor).
+# Run first:  python check_model.py configs/<this file>     -> all checks must say "ok"
+# ======================================================================================================================
+group = "<your group>"
+method = "<GCDP | LDPM | DCI | FEMDEM>"
+benchmark = "calibration"
+case = "tpb"
+
+[results]
+path = "<results/tpb/out_*.vtu>"      # or .pvd / .vtm / EnSight .case; the video needs the time series
+# times = [ ... ]                 # one per file if a glob is used
+
+[transform]
+scale = 1.0                       # 1000 if your model is in m
+axes = ["x", "y", "z"]            # e.g. ["x", "z", "-y"] if your vertical axis is z
+translate = [0.0, 0.0, 0.0]
+mirror = []                      # quarter model (symmetry at mid-span and mid-width): ["x", "z"]
+
+[[damage]]
+block = ""
+field = "<damage>"
+mode = "volume"                   # volume | cells | points (README section 4)
+threshold = 0.9                   # your macro-crack criterion; state it in label
+
+[force]
+file = "<results/tpb/curve.csv>"
+header = true
+time_col = "time"                 # same time as the result files (synchronises the video)
+u_col = "<u>"                     # CMOD
+F_col = "<F>"                     # total load
+u_factor = 1.0                    # -> mm
+F_factor = 1.0e-3                 # -> kN (e.g. N -> kN); negative values: abs = true
+# abs = true

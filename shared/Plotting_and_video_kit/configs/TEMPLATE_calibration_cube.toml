@@ -1,0 +1,37 @@
+# ======================================================================================================================
+# TEMPLATE for the calibration test "cube" (concrete batch E1), any method -- copy, rename, fill in the <...>.
+# Paper frame (mm): x, z in [-75, 75], y in [0, 150] (load along -y)
+# Curve: strain = shortening platen to platen / 150 mm, stress = total load / 150^2 mm^2 (computed by the kit), or
+# give strain and stress directly with input = "stress_strain".
+# Run first:  python check_model.py configs/<this file>     -> all checks must say "ok"
+# ======================================================================================================================
+group = "<your group>"
+method = "<GCDP | LDPM | DCI | FEMDEM>"
+benchmark = "calibration"
+case = "cube"
+
+[results]
+path = "<results/cube/out_*.vtu>"      # or .pvd / .vtm / EnSight .case; the video needs the time series
+# times = [ ... ]                 # one per file if a glob is used
+
+[transform]
+scale = 1.0                       # 1000 if your model is in m
+axes = ["x", "y", "z"]            # e.g. ["x", "z", "-y"] if your vertical axis is z
+translate = [0.0, 0.0, 0.0]
+mirror = []                      # e.g. ["x", "z"] for a quarter model
+
+[[damage]]
+block = ""
+field = "<damage>"
+mode = "volume"                   # volume | cells | points (README section 4)
+threshold = 0.9                   # your macro-crack criterion; state it in label
+
+[force]
+file = "<results/cube/curve.csv>"
+header = true
+time_col = "time"                 # same time as the result files (synchronises the video)
+u_col = "<u>"                     # shortening of the specimen (platen to platen)
+F_col = "<F>"                     # total load
+u_factor = 1.0                    # -> mm
+F_factor = 1.0e-3                 # -> kN (e.g. N -> kN); negative values: abs = true
+# abs = true
