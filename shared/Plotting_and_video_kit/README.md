@@ -16,7 +16,7 @@ Everything that differs between codes (file format, field names, units, axes, sy
 | `gid2vtk.py` | converts GiD ASCII post files (`.msh` + `.res`) to a ParaView `.pvd` the kit reads (see *Input formats*) |
 | `rr_style.py`, `rr_core.py`, `rr_sketches.py` | shared standard and machinery (do not edit) |
 | `configs/TEMPLATE_*.toml` | templates for LDPM, DCI and FEM-DEM; `TEMPLATE_calibration_{cube,cylinder,tpb}.toml` for any method |
-| `configs/paper/` | the GCDP runs of the paper: reproduce its numbers and figures (section 8) |
+| `configs/paper/` | filled-in configs of the GCDP runs of the paper (need `export RR_REPO=<round-robin results repository>`) |
 | `configs/EXAMPLE_filled_LDPM_edge_c1_100.toml` | a filled-in config (fictitious LDPM output) |
 | `examples/` | reference output of the GCDP model (figures, check picture, video) and a video frame of a discrete model, to compare your output against |
 
@@ -230,37 +230,3 @@ python compare_calibration.py configs/paper/GCDP_calibration_cube_s001.toml \
 * *picture shows only part of the cone*: the frame is fixed on purpose; check the `[transform]` with `check_model.py`.
 * *video jumps*: too few result steps exported, or the time of the force file does not match the result time.
 * *"the video needs a time series"*: `path` points to a single output step; export all steps (section 3).
-
-## 8. Reproducing the GCDP results of the paper (`configs/paper/`)
-
-Each config points at the run of the round-robin repository (BOKU-CMP-MEC-MAT/Numerical_Round_Robin_Test_2026)
-that produced a number of the paper. Forces come from the run's CSVs in the repository, so the peaks are reproduced
-from git alone:
-```
-export RR_REPO=<path of your Numerical_Round_Robin_Test_2026 checkout>
-python plot_force_displacement.py configs/paper/GCDP_edge_c1_50_s018.toml configs/paper/GCDP_edge_c1_100_s031.toml \
-                                  configs/paper/GCDP_edge_c1_150_s014.toml
-python render_figure.py configs/paper/GCDP_calibration_tpb_s010.toml           # = figures/calibration_damage_tpb.png
-python compare_calibration.py configs/paper/GCDP_calibration_*.toml --csv ...  # = figures/calibration_tests.pdf
-```
-"Identical": `calibration_tests.png` pixel for pixel with the LDPM and FEM-DEM CSVs of the paper repository
-(`scripts/data/`), apart from the dashed f_cy line of the cylinder panel, which the kit no longer draws; the damage
-pictures up to anti-aliasing of single pixels.
-
-| config | repository run | paper | reproduced |
-|---|---|---|---|
-| `GCDP_edge_c1_50_s018` | `03_edge_breakout/c1_50/setups/s018_csection`, LEO5 8021060 | table: 17.3 kN | 17.30 kN |
-| `GCDP_edge_c1_100_s031` | `03_edge_breakout/c1_100/setups/s031_csection`, LEO5 8021059 | table: 44.3 kN, damage figure | 44.28 kN |
-| `GCDP_edge_c1_150_s014` | `03_edge_breakout/c1_150/setups/s014_csection`, LEO5 8016658 | table: 74.9 kN | 74.92 kN |
-| `GCDP_pryout_hef70_s038_reference` | `04_pryout/hef70/setups/s038_…_u6mm`, LEO5 8014604 | metrics table: 122.1 kN at 4.22 mm | 122.05 kN at 4.224 mm |
-| `GCDP_pryout_hef70_s039_rigidblock` | `04_pryout/hef70/setups/s039_…_rigidblock_u6mm`, LEO5 7958753 | metrics table: 130.2 kN; damage figure (b) | 130.19 kN at 4.841 mm |
-| `GCDP_pryout_hef70_s027_initrefined` | `04_pryout/hef70/setups/s027_…_bulkvisc`, LEO5 7852877 | damage figure (a): 121.2 kN | 121.22 kN |
-| `GCDP_calibration_cube_s001` | uc-cube-s001 (not yet in the repository: `$CUBE_RUN`) | calibration figure (a) | 43.04 MPa; figure identical |
-| `GCDP_calibration_cylinder_s002` | `01_uniaxial_compression/cylinder/setups/s002_…_epsF0032`, LEO5 8095207 | calibration figure (b), damage figure | 30.08 MPa; figures identical |
-| `GCDP_calibration_tpb_s010` | `02_three_point_bending/notched_prism/setups/s010_notch5_line_epsF0032`, LEO5 7980004 | calibration figure (c), damage figure | 4.82 kN; figures identical |
-
-3D pictures and videos need the run's EnSight output, which is not in git (repository rule 6); `results.heavy_data`
-says where it is stored. Without it, `render_figure.py` uses the repository's `snapshot.vtm` (one frame, chosen by
-`tools/export_snapshot.py`; for the edge breakout runs this is the movie cut, not the end of the analysis) and
-`make_video.py` stops with the storage location. Set `results.path` to your local copy of `esExport.case`.
-The optional `variant` key is appended to the output names (several runs of one case).
