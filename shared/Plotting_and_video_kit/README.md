@@ -12,6 +12,7 @@ Everything that differs between codes (file format, field names, units, axes, sy
 | `render_figure.py` | paper figure of the damage/crack pattern (PNG, fixed camera and crop) |
 | `make_video.py` | standard video: damage evolution + synchronised F–u curve + orbit (MP4, 1920×1080, 30 fps) |
 | `plot_force_displacement.py` | F–u plot in the paper style (PDF/PNG) + the standard CSV for the comparison figures |
+| `gid2vtk.py` | converts GiD ASCII post files (`.msh` + `.res`) to a ParaView `.pvd` the kit reads (see *Input formats*) |
 | `rr_style.py`, `rr_core.py` | shared standard and machinery (do not edit) |
 | `configs/TEMPLATE_*.toml` | templates for LDPM, DCI and FEM-DEM |
 | `configs/EXAMPLE_filled_LDPM_edge_c1_100.toml` | a filled-in config (fictitious LDPM output) |
@@ -35,7 +36,9 @@ Run the scripts from the kit folder (`out/` is created in the current folder).
 
 **Input formats.** The kit reads every format PyVista reads: `.vtu`/`.vtk` (one file per output step), `.pvd`,
 `.vtm`, EnSight `.case`, and more. Codes that write only their own format must convert first, e.g. Abaqus `.odb` or
-GiD `.post.res` → VTK (with ParaView, or the export of your code). Export the concrete with the damage/crack field and,
+GiD `.post.res` → VTK (with ParaView, or the export of your code). For GiD ASCII output (`.msh` + `.res`) use
+`python gid2vtk.py case.msh case.res out_dir`: it writes `out_dir/case.pvd` (one block per GiD mesh, Gauss-point
+results as cell data, nodal results as point data, all time steps), which you give as `[results] path`. Export the concrete with the damage/crack field and,
 if possible, the steel parts.
 
 **Run time.** A figure takes seconds; a video takes about 5–8 minutes for 400–600 result steps (CPU).
