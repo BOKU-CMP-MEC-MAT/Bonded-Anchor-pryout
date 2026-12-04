@@ -438,6 +438,12 @@ class Scene:
         else:
             self.pl.add_mesh(pv.Box(bounds=box), **S.CONCRETE_BOX)
             self.pl.add_mesh(pv.Box(bounds=box).outline(), **S.CONCRETE_OUTLINE)
+        # supports of the test set-up ([supports] draw = false if the group's own steel parts already contain them)
+        if self.spec.get("supports") and cfg.get("supports", {}).get("draw", True):
+            sup = [pv.Box(bounds=item[1]) for item in self.spec["supports"] if item[0] == "box"
+                   and not (self.half and item[1][4] >= 0.0)]
+            if sup:
+                self.pl.add_mesh(pv.merge(sup), name="supports", **S.SUPPORT)
         self.camera = fit_camera(cfg, view, self.window)
         apply_camera(self.pl, self.camera)
 
@@ -614,7 +620,7 @@ _EXP_CACHE = {}
 
 def experiment(spec):
     """Measured curves of a calibration test, read from the files the paper uses (rr_style.CALIBRATION_SOURCE):
-    dict(tests=[(x, y), ...], mean=(x, y) or None, peak=<dotted line>, peaks=[...], style=<line style of the tests>)
+    dict(tests=[(x, y), ...], mean=(x, y) or None, peak=<dashed line: mean of the test peaks>, peaks=[...], style=<line style of the tests>)
     compression: wide CSV (strain -> permille, stress MPa), mean = its MEAN columns, peak = max of the mean curve;
     tpb: raw xlsx (CMOD mm, F N -> kN), no mean curve, peak = mean of the peak loads."""
     e = spec["exp"]
@@ -632,7 +638,7 @@ def experiment(spec):
         tests = [(d[f"{n}_X"].dropna().to_numpy() * 1000, d[f"{n}_Y"].dropna().to_numpy()) for n in names]
         mean = (d["MEAN_X"].dropna().to_numpy() * 1000, d["MEAN_Y"].dropna().to_numpy())
         peaks = [float(y.max()) for _, y in tests]
-        out = dict(tests=tests, mean=mean, peak=float(mean[1].max()), peaks=peaks, style=S.EXP_TESTS["compression"])
+        out = dict(tests=tests, mean=mean, peak=float(np.mean(peaks)), peaks=peaks, style=S.EXP_TESTS["compression"])
     else:
         sheets = pd.read_excel(path, sheet_name=None, header=None, skiprows=6)
         tests = []
@@ -647,7 +653,8 @@ def experiment(spec):
 
 def draw_experiment(ax, spec, part="all", lw_scale=1.0, label_tests="Individual tests"):
     """Experimental reference in the look of the paper. Anchors: mean +- std band of F_max; calibration tests:
-    part "curves" = individual curves + mean curve, part "lines" = dotted line at the mean peak. The paper draws the curves, then the models, then the lines (order of the layers)."""
+    part "curves" = individual curves + mean curve, part "lines" = dashed line at the mean of the test peaks with the
+    +-1 std band (the same look as the anchors). The paper draws the curves, then the models, then the lines (order of the layers)."""
     if spec.get("kind") != "specimen":
         if part in ("all", "curves"):
             e = spec["exp"]
@@ -662,6 +669,8 @@ def draw_experiment(ax, spec, part="all", lw_scale=1.0, label_tests="Individual 
         if ex["mean"] is not None:
             ax.plot(*ex["mean"], **dict(S.EXP_MEAN_CURVE, lw=S.EXP_MEAN_CURVE["lw"] * lw_scale), label="Mean")
     if part in ("all", "lines"):
+        sd = float(np.std(ex["peaks"], ddof=1))
+        ax.axhspan(ex["peak"] - sd, ex["peak"] + sd, **dict(S.EXP_BAND, zorder=0))
         ax.axhline(ex["peak"], **S.EXP_PEAK_LINE)
 
 

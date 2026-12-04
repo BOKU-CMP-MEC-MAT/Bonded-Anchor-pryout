@@ -1,0 +1,38 @@
+# PAPER REFERENCE (Table pryout metrics, reference: 116.8 kN; damage figure (a) at u = 5.91 mm). Matthias Neuner, 3 Dec 2026.
+# s046 = s038 with densities x100 instead of x2000; two LEO5 jobs: 8028115 (t <= 0.7765) and its restart 8047498 (to t = 1.0535).
+# Forces: repository CSVs (authoritative; the peak is in the first job, the end state in the restart).
+# 3D: the BOKU archive of the run (combined/ = both jobs as one EnSight series, 608 frames), else the repository snapshot.
+# export RR_REPO=<checkout of BOKU-CMP-MEC-MAT/Numerical_Round_Robin_Test_2026>
+group = "BOKU Vienna"
+method = "GCDP"
+benchmark = "pryout"
+case = "hef70"
+variant = "s046"
+repo_run = "04_pryout/hef70/setups/s046_explicit_liveamr_alphaP095_conforming_u6mm_ms100/runs/2026-10-11_LEO5_8047498"
+
+[results]
+path = "~/data/PO_hef70_ms100/PO_hef70_ms100/combined/esExport.case"     # full series (needed for the video)
+heavy_data = "BOKU cluster archive of the run (ask the coordinator)"
+snapshot = "$RR_REPO/tests/04_pryout/hef70/setups/s046_explicit_liveamr_alphaP095_conforming_u6mm_ms100/runs/2026-10-11_LEO5_8047498/snapshot.vtm"
+
+[transform]
+mirror_z = true                   # half model z <= 0
+
+[[damage]]
+block = "concrete"
+field = "damage"
+mode = "volume"
+
+[steel]
+blocks = ["anchor", "plate", "washer", "nut"]
+
+[force]
+file = "$RR_REPO/tests/04_pryout/hef70/setups/s046_explicit_liveamr_alphaP095_conforming_u6mm_ms100/runs/2026-10-11_LEO5_8047498/RF_loading.csv"
+header = false
+delimiter = '\s+'
+time_col = 0
+F_col = 1
+F_factor = -2e-3                  # factor_to_full = 2, N -> kN, solver sign
+u_file = "$RR_REPO/tests/04_pryout/hef70/setups/s046_explicit_liveamr_alphaP095_conforming_u6mm_ms100/runs/2026-10-11_LEO5_8047498/U_loading.csv"
+u_time_col = 0
+u_col = 1

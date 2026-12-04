@@ -1,0 +1,29 @@
+# Colour ranges of the damage figures of the paper, as stated by the groups in the captions (4 Dec 2026).
+# height_in = final height of the panels (the bar is drawn at that size; LaTeX matches it to the image).
+# symbol = short label next to the vertical bar.  open_max = true: the caption says "dark: >= max". A missing row = range not yet reported (due 19 Dec).
+[figure.calibration_tpb]
+height_in = 1.33
+row = [
+  {method = "GCDP", quantity = "damage $d$", symbol = "$d$", unit = "", min = 0.9, max = 1.0},
+  {method = "LDPM", quantity = "crack opening $w$", symbol = "$w$", unit = "mm", min = 0.05, max = 0.5, open_max = true},
+  {method = "DCI", quantity = "separation $|[\\![\\mathbf{u}]\\!]|$", symbol = "$|[\\![\\mathbf{u}]\\!]|$", unit = "mm", min = 0.1, max = 2.6, open_max = true},
+]
+[figure.calibration_cyl]
+height_in = 1.81
+row = [
+  {method = "GCDP", quantity = "damage $d$", symbol = "$d$", unit = "", min = 0.9, max = 1.0},
+  {method = "LDPM", quantity = "crack opening $w$", symbol = "$w$", unit = "mm", min = 0.1, max = 0.5, open_max = true},
+  {method = "DCI", quantity = "separation $|[\\![\\mathbf{u}]\\!]|$", symbol = "$|[\\![\\mathbf{u}]\\!]|$", unit = "mm", min = 0.1, max = 0.5, open_max = true},
+]
+[figure.edge]
+height_in = 2.15
+row = [
+  {method = "GCDP", quantity = "damage $d$", symbol = "$d$", unit = "", min = 0.9, max = 1.0},
+  {method = "DCI", quantity = "separation $|[\\![\\mathbf{u}]\\!]|$", symbol = "$|[\\![\\mathbf{u}]\\!]|$", unit = "mm", min = 0.1, max = 3.0, open_max = true},
+]
+[figure.pryout]
+height_in = 2.15
+row = [
+  {method = "GCDP", quantity = "damage $d$", symbol = "$d$", unit = "", min = 0.9, max = 1.0},
+  {method = "DCI", quantity = "separation $|[\\![\\mathbf{u}]\\!]|$", symbol = "$|[\\![\\mathbf{u}]\\!]|$", unit = "mm", min = 0.1, max = 1.0, open_max = true},
+]

@@ -72,7 +72,7 @@ def main():
         ax.set_xlabel(cv["xlabel"] if tex else cv.get("xlabel_mathtext", cv["xlabel"]))
         ax.set_ylabel(cv["ylabel"])
         ex = C.experiment(spec)
-        print(f"{bm:9s} experiment dotted line {ex['peak']:.2f} {cv['yunit']}, peaks {np.round(ex['peaks'], 2)}")
+        print(f"{bm:9s} experiment dashed line (mean of the test peaks) {ex['peak']:.2f} {cv['yunit']}, peaks {np.round(ex['peaks'], 2)}")
 
     present = [m for m in order if any(c[0] == m for bm in PANELS for c in curves[bm])]
     present += sorted({c[0] for bm in PANELS for c in curves[bm]} - set(present))

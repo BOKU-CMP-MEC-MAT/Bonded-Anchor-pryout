@@ -42,6 +42,12 @@ CONCRETE_OUTLINE = dict(color="#6b7480", line_width=1.5)
 DAMAGE_SURF = dict(ambient=0.5, diffuse=0.6, specular=0.0)
 STEEL = dict(color="#8d97a7", ambient=0.5, diffuse=0.6, smooth_shading=True)
 STEEL_OPACITY = {"edge": 0.45, "pryout": 0.35, "calibration": 0.45}
+SUPPORT = dict(color="#5d6673", ambient=0.5, diffuse=0.6, opacity=0.8)   # rigid supports: darker than the fixture steel
+
+# Common colour bar (meeting 3 Dec 2026, decision 7): one row per method, each with its own field and range,
+# made by make_colorbar.py from the ranges the groups report; it replaces the range descriptions in the captions.
+COLORBAR_ORDER = ("GCDP", "LDPM", "DCI", "FEMDEM")
+COLORBAR_LABEL = {"GCDP": "GCDP", "LDPM": "LDPM", "DCI": "DCM", "FEMDEM": "FEM-DEM"}
 CAMERA_DISTANCE = 5000.0        # mm; parallel projection, so only the direction matters
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -71,6 +77,12 @@ def _edge_case(c1):
             ("hex", (0, 33.0, 0), (0, 1, 0), 12.0 / np.cos(np.pi / 6), 14.0),  # nut 24 AF
         ],
         free_edge_x=float(c1),
+        # rigid supports of the test (meeting 3 Dec 2026, decision 8: every edge breakout panel shows them), mirrored:
+        # 50 x 50 x 10 plate on the top surface and 10 x 50 x 50 plate on the free-edge face, inner face at |z| = 3 c1
+        supports=[("box", (c1 - 50.0, float(c1), 0.0, 10.0, s * 3 * c1 + (0.0 if s > 0 else -50.0),
+                           s * 3 * c1 + (50.0 if s > 0 else 0.0))) for s in (1, -1)]
+                 + [("box", (float(c1), c1 + 10.0, -50.0, 0.0, s * 3 * c1 + (0.0 if s > 0 else -50.0),
+                             s * 3 * c1 + (50.0 if s > 0 else 0.0))) for s in (1, -1)],
     )
 
 
@@ -78,9 +90,9 @@ def _edge_case(c1):
 # Calibration tests: curves of figures/calibration_tests.pdf (Paper_anchor_overleaf/scripts/generate_paper_figures.py)
 # ---------------------------------------------------------------------------------------------------------------------
 CALIBRATION_SOURCE = "../Calibration_concrete_Edgebreakout"     # experiments, relative to the kit folder
-EXP_TESTS = {"compression": dict(color="gray", alpha=0.45, lw=1.0), "tpb": dict(color=C_EXP, alpha=0.45, lw=1.0)}
+EXP_TESTS = {"compression": dict(color="0.55", lw=1.0), "tpb": dict(color="0.55", lw=1.0)}
 EXP_MEAN_CURVE = dict(color=C_EXP, lw=1.8)
-EXP_PEAK_LINE = dict(color=C_EXP, ls=":", lw=1.0)
+EXP_PEAK_LINE = dict(color=C_EXP, ls="--", lw=1.2)        # with EXP_BAND (+-1 std of the test peaks)
 METHOD_LABELS = {"GCDP": "GCDP", "LDPM": "LDPM", "DCI": "Discrete Cohesive Interface", "FEMDEM": "FEM-DEM"}
 
 CURVES = {   # x / y of the 2D plots; csv = header of the standard CSV sent to the coordinator

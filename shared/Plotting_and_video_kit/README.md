@@ -135,7 +135,16 @@ Several layers can be combined (e.g. FEM-DEM: continuum `volume` + detached part
 damage the paper uses `threshold = 0.9`, `clim = [0.9, 1.0]`. **Each group chooses the criterion that marks a macro
 crack in its own model** (e.g. a crack opening for LDPM facets, the interface damage for the cohesive interfaces, the
 damage or fracture state for FEM-DEM): set `field`, `threshold` and `clim` accordingly, describe it in `label` (shown on
-the colour bar of the video), and state it with your results, since the paper gives it in the figure captions.
+the colour bar of the video), and report the minimum and maximum of your range (`clim`) to the coordinator.
+
+**Colour bar** (meeting 3 Dec 2026): every damage figure has one common colour bar with four rows, one per method,
+each giving that method's field, unit, minimum and maximum. It replaces the range descriptions in the captions.
+The coordinator makes it with `python make_colorbar.py configs/paper/colorbars.toml --outdir out`
+(one PDF per figure) from the ranges you report; a method without a reported range appears as "range not reported".
+
+**Supports (edge breakout):** the rigid supports of the test (50 x 50 x 10 plate on the top surface and 10 x 50 x 50
+plate on the free-edge face, inner face at |z| = 3 c1, both sides) are drawn in every edge breakout figure in dark grey.
+If your own steel parts already contain them, add `[supports]` with `draw = false` to your config.
 A vector field (e.g. the crack opening vector) is reduced to its magnitude, or to one component with `component = 0/1/2`.
 If steel and concrete are in one grid, select by material with `region_field` / `region_values`.
 Steel parts: list their blocks in `[steel] blocks`; if you do not export them, the idealised anchor (and plate, washer,
