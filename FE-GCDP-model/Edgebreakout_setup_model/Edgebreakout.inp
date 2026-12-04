@@ -154,10 +154,9 @@ steel-1.l_back, 2, 3
 *Static
 5e-4, 1, 1e-08, 5e-3
 **
-** Name: load Type: Displacement (end of the L-beam, 100 beyond the free edge; jack keeps uy = uz = 0)
+** Name: load Type: Displacement (end of the L-beam, 100 beyond the free edge; u2 and u3 free there, the fixture is free to rotate)
 *Boundary, type=displacement
 steel-1.load_end, 1, 1, 5.0
-steel-1.load_end, 2, 3, 0.0
 ** OUTPUT REQUESTS
 *Print, contact=yes
 *Restart, write, frequency=1, overlay

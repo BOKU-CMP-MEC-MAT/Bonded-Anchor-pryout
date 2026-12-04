@@ -44,7 +44,7 @@ z across (z = 0 symmetry, concrete to z = -(3c + 170) = -620 for c = 150).
   **sleeve outer / C web hole** (pressure-overclosure,
   `adjust=0.2` removes the faceting gap between the two O50 circles).
 * BCs: concrete back face u2 = 0; both support plates and the timber bottom encastre (the front plate carries the horizontal reaction through frictionless contact with the free-edge face); zSYMM on all parts at z = 0.
-* Load: u1 = 5 mm on the L-beam end face (x = c + 100), u2 = u3 = 0 there (jack, as in the shared model document).
+* Load: u1 = 5 mm on the L-beam end face (x = c + 100), u2 and u3 free there (the fixture is free to rotate, as in the paper).
 * L-beam back end (x = -350): u2 = u3 = 0 (clamps), free in x; the C-section, sleeve, L-beam leg and both support plates rest on the concrete top by frictionless hard contact.
 
 ## Assumptions to confirm
