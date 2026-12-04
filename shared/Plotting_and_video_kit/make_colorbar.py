@@ -2,10 +2,9 @@
 """Common colour bar of a damage / crack-pattern figure: one row per method, each with its own field and range
 (meeting 3 Dec 2026, decision 7). It goes under the four panels and replaces the range descriptions in the caption.
 
-    python make_colorbar.py configs/paper/colorbars.toml --outdir out    # one PDF per figure: colorbar_<figure>.pdf,
-                                                                          #   the four rows under the panels
-    python make_colorbar.py colorbars.toml --per-panel   # instead a slim vertical bar per method next to its panel:
+    python make_colorbar.py configs/paper/colorbars.toml --outdir out    # one bar per method next to each panel:
                                                        #   colorbar_<figure>_<METHOD>.pdf, height = [figure.*] height_in
+    python make_colorbar.py colorbars.toml --horizontal  # one PDF per figure with the four rows under the panels
 
 Each row:  method = "GCDP" | "LDPM" | "DCI" | "FEMDEM",  quantity = LaTeX label,  unit = "" or "mm",
            min, max (numbers),  open_max = true if everything above max has the darkest colour ("> max").
@@ -86,14 +85,13 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("config")
     ap.add_argument("--outdir", default="out")
-    ap.add_argument("--per-panel", action="store_true",
-                    help="a slim vertical bar per method next to its panel instead of the common four-row bar")
+    ap.add_argument("--horizontal", action="store_true", help="one four-row bar per figure (under the panels)")
     a = ap.parse_args()
     with open(a.config, "rb") as f:
         cfg = tomllib.load(f)
     os.makedirs(a.outdir, exist_ok=True)
     for name, fig in cfg["figure"].items():
-        if not a.per_panel:
+        if a.horizontal:
             colorbar(fig["row"], os.path.join(a.outdir, f"colorbar_{name}.pdf"))
             continue
         by = {r["method"]: r for r in fig["row"]}

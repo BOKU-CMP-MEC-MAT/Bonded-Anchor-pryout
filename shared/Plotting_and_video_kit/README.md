@@ -137,10 +137,11 @@ crack in its own model** (e.g. a crack opening for LDPM facets, the interface da
 damage or fracture state for FEM-DEM): set `field`, `threshold` and `clim` accordingly, describe it in `label` (shown on
 the colour bar of the video), and report the minimum and maximum of your range (`clim`) to the coordinator.
 
-**Colour bar** (meeting 3 Dec 2026): every damage figure has one common colour bar with four rows, one per method,
-each giving that method's field, unit, minimum and maximum. It replaces the range descriptions in the captions.
+**Colour bars** (meeting 3 Dec 2026): every panel of a damage figure has its own slim vertical colour bar at its right
+(field, unit, minimum and maximum of that method). They replace the range descriptions in the captions.
 The coordinator makes it with `python make_colorbar.py configs/paper/colorbars.toml --outdir out`
-(one PDF per figure) from the ranges you report; a method without a reported range appears as "range not reported".
+(one PDF per method and figure; `--horizontal` gives a single four-row bar instead) from the ranges you
+report; a method without a reported range appears as "range not reported".
 
 **Supports (edge breakout):** the rigid supports of the test (50 x 50 x 10 plate on the top surface and 10 x 50 x 50
 plate on the free-edge face, inner face at |z| = 3 c1, both sides) are drawn in every edge breakout figure in dark grey.
