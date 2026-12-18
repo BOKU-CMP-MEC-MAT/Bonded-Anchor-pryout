@@ -1,0 +1,103 @@
+** uc-cylinder-s002 (2026-10-16): uc-cylinder-s001 with GCDP epsF 0.0037 -> 0.0032 (materials/gcdp_E1/v2_epsF0032), nothing else changed.
+**=================================================================================================
+** Wan-Wendner batch E1 cylinder compression 150 x 300 mm -- EdelweissFE Explicit (NEDParallel)
+**=================================================================================================
+** Full 3D, 50,160 GC3D20R (butterfly O-grid, h 2.8-5.9 mm, mean 4.7 mm), live AMR on damage > 0.1,
+** random strength field (seed SEED).
+** Platens: bonded (ux=uy=0 on both end faces = full platen friction), top face moved uz=-3 mm with a
+** smoothstep over t=1 (rate as in the edge-breakout decks: a few mm/s with the same mass scaling).
+** Experiment (shared/Calibration_concrete_Edgebreakout/Cylinder_2_1): mean peak 32.3 MPa at 1.62 mm
+** machine displacement (includes machine compliance -- compare stress, not the pre-peak slope).
+**
+** Material: GCDP, IDENTICAL to the edge-breakout explicit decks (batch E1 calibration, lDamage=4 mm,
+** mass-scaled density 3.84e-6, nonlocalViscosity 3e-4, microInertia 2.25e-8), copied verbatim from
+** wanwendner_edge_breakout_c1_100_explicit_amr_h8mm_meshv3_washernut_s2s_dmg02/test.inp.
+** Bulk viscosity (incl. damage degradation) identical as well. Units: N, mm, MPa, tonne, s.
+** Mesh: structured GC3D20R from wanwendner_calibration_tools/ (no Cubit), all Jacobians checked positive.
+**=================================================================================================
+*include, input=geometry/cylinder_v1/concrete.inp
+
+*material, name=gcdp, id=gcdp
+**E         nu          fcy         fcu         fbu         ftu         Df          Ah
+30600.0,    0.2,        9.3,        32.3,       36.0,       2.7,        0.85,       0.08,
+**Bh        Ch          Dh          As          epsF,       lDamage     m           maxDmg
+0.003,      2.0,        0.000001,   1.0,        0.0032,     4.0,        1.00,       0.995,
+**drvdvMthd dTThrshHold viscosity   density     nonlocalViscosity  microInertia
+0,          1e-12,      0,          3.84e-6,    3e-4,              2.25e-8
+
+**-------------------------------------------------------------------------------------------------
+** RANDOM STRENGTH FIELD (breaks the symmetry, triggers localization)
+** xi(x): standard-normal Gaussian field (GSTools), integral length scale 25 mm (~1.5 d_max, ~5 elements).
+** lambda = exp(sigma*xi - sigma^2/2), sigma = 0.05 (lognormal, mean 1, CoV ~5 %; batch CoV of the
+** E1 cylinder peaks is 7.7 %). fcy, fcu, fbu (idx 2-4) scaled by lambda, ftu (idx 5) by lambda^(2/3)
+** (f_ct ~ f_c^(2/3)). Sampled at element centres; AMR children INHERIT the parent's values
+** (EdelweissFE fix/amr-inherit-field-material), the field is not resampled.
+**-------------------------------------------------------------------------------------------------
+*analyticalField, name=strengthField, type=randomScalar
+model       = Gaussian
+mean        = 0.0
+variance    = 1.0
+lengthScale = 25.0
+seed        = SEED
+
+*section, name=concreteSection, material=gcdp, type=solid
+concrete
+>>materialParameterFromField, index=2, field=strengthField, type=scale, "f(p,f)=np.exp(0.05*f - 0.5*0.05**2)"
+>>materialParameterFromField, index=3, field=strengthField, type=scale, "f(p,f)=np.exp(0.05*f - 0.5*0.05**2)"
+>>materialParameterFromField, index=4, field=strengthField, type=scale, "f(p,f)=np.exp(0.05*f - 0.5*0.05**2)"
+>>materialParameterFromField, index=5, field=strengthField, type=scale, "f(p,f)=np.exp(2.0/3.0*(0.05*f - 0.5*0.05**2))"
+>>writeMaterialPropertiesToFile, filename=materialProperties
+
+**-------------------------------------------------------------------------------------------------
+** AMR: live refinement (4.7 mm -> ~2.4 mm) wherever damage omega > 0.1, one level, halo 1
+**-------------------------------------------------------------------------------------------------
+*modelModifier, type=hAdaptivity, name=amrConcrete
+>>marker, type=fieldOutput, fieldOutput=damage, operator='>', threshold=0.1, halo=1
+refineElSet=concrete
+maxLevel=1
+splitFactor=2
+minMarkedElements=10
+
+*elementproperty, elSet=concrete, propertyName=bulk viscosity
+0.06, 1.2
+
+*elementproperty, elSet=concrete, propertyName=bulk viscosity damage degradation
+2.0
+
+*solver, solver=NEDParallel, name=theSolver
+courant-number=0.3
+output-frequency=1000
+topology-check-frequency=1000
+contact-update-frequency=500
+lumped-quantity-conservation-tolerance=5e-6
+report-performance=True
+
+*job, name=cylinderE1, domain=3d
+
+*fieldOutput
+>>perElement, name=alphaP, elSet=concrete, result=alphaP, quadraturePoint=0:8, f(x)='np.max(x,axis=1)'
+>>perElement, name=damage, elSet=concrete, result=omega, quadraturePoint=0:8, f(x)='np.max(x,axis=1)'
+>>perNode, name=dispConcrete, elSet=concrete, field=displacement, result=U
+>>perNode, name=nonlocalDamage, elSet=concrete, field=nonlocal damage, result=U
+>>perNode, name=RF_loading, nSet=top, field=displacement, result=P, f(x)='np.sum(x[:,2])', saveHistory=True, export=RF_loading
+>>perNode, name=U_loading, nSet=top, field=displacement, result=U, f(x)='np.mean(x[:,2])', saveHistory=True, export=U_loading
+>>perElement, name=maxDamage, elSet=concrete, result=omega, quadraturePoint=0:8, f(x)='np.max(x)', saveHistory=True, export=maxDamage
+
+*output, type=ensight, name=esExport
+>>perNode, fieldOutput=dispConcrete
+>>perNode, fieldOutput=nonlocalDamage
+>>perElement, fieldOutput=damage
+>>perElement, fieldOutput=alphaP
+>>configuration, overwrite=yes
+
+*output, type=monitor, name=monitor
+fieldOutput=RF_loading
+fieldOutput=U_loading
+
+*output, type=restart, name=restart
+writeInterval=2, baseName=restart, numberOfFilesToKeep=3
+
+*step, type=adaptiveForExplicitSimulations, solver=theSolver
+maxInc=1, minInc=1e-14, maxNumInc=1200000, maxIter=25, stepLength=1
+>>dirichlet, name=fixBottom, nSet=bottom, field=displacement, 1=0, 2=0, 3=0
+>>dirichlet, name=loadTop,   nSet=top,    field=displacement, 1=0, 2=0, 3=-3.0, f(t)='6*t**5 - 15*t**4 + 10*t**3'

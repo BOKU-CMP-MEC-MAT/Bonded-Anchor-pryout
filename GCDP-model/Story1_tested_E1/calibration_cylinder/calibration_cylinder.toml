@@ -1,0 +1,31 @@
+# PAPER REFERENCE (Fig. calibration damage, cylinder: post-peak frame u = 1.56 mm, |RF| < 5 % of peak). Seed 3.
+group = "BOKU Vienna"
+method = "GCDP"
+benchmark = "calibration"
+case = "cylinder"
+variant = "s002"
+
+[results]
+path = "results/snapshot.vtm"                       # last output step; the full series is in the BOKU archive
+heavy_data = "BOKU cluster archive of the run (ask the coordinator)"
+
+[transform]
+axes = ["x", "z", "-y"]           # model axis z -> paper y (vertical)
+
+[[damage]]
+block = "concrete"
+field = "damage"
+mode = "volume"
+
+[force]                           # sigma = |RF| / (pi 75^2); U_loading is the platen displacement, so eps = |U| / 300
+base_length = 300.0               # PENDING: platen to platen until the shortening over 100 mm is extracted (meeting 13)
+file = "results/RF_loading.csv"
+header = false
+delimiter = '\s+'
+time_col = 0
+F_col = 1
+F_factor = 1.0e-3                 # N -> kN
+u_file = "results/U_loading.csv"
+u_time_col = 0
+u_col = 1
+abs = true

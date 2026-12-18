@@ -1,0 +1,297 @@
+** MASS SCALING 100 (2026-10-08): copy of AnchorPryOut_hef70_explicit_ringmesh_h4mm_amr_alphaP095_conforming_u6mm_newcontainer (LEO5 8014604, completed t=1.2 in 32 h) with densities = 100 x physical:
+** concrete 2.4e-7 (was 4.8e-6 = 2000x), steel 7.85e-7 (was 1.256e-5 = 1600x), mortar 2.0e-7 (was 3.2e-5 = 16000x).
+** GCDP microInertia/nonlocalViscosity unchanged. Everything else identical.
+** This session may be vulnerable to "store now, decrypt later" attacks.
+** The server may need to be upgraded. See https://openssh.com/pq.html
+**=================================================================================================
+** Bonded anchor pry-out, hef=70mm -- RING-CONFORMING MESH (h_medium=4mm) + EXPLICIT BASELINE + AMR
+**=================================================================================================
+**
+** Mesh: 4mm ring-conforming mesh from the implicit AMR run (Pryout_hef70_ringmesh_implicit_amr_v2),
+**       identical to Pryout_hef70_ringmesh_implicit_amr/mesh/ (h_med=4mm).
+** Setup: Strictly identical to the explicit baseline setup (AnchorPryOut_hef70_explicit_ringmesh_h2p8mm_bulkvisc)
+**        - GCDP concrete (rho=4.8e-6, nonlocalViscosity eta=3e-4, microInertia m_k=2.25e-8)
+**        - Artificial bulk viscosity on concrete (b1=0.06, b2=1.2, degradation exponent=2.0)
+**        - Artificial bulk viscosity on steel & mortar (b1=0.06, b2=1.2)
+**        - Steel Von Mises (E=200 GPa, nu=0.3, sig_y=1080 MPa, rho=1.256e-5)
+**        - Mortar Linear Elastic (E=5400 MPa, nu=0.0, rho=3.2e-5)
+**        - Tie network: tieConcreteMediumToCoarse, tieNutToAnchor, tieNutToWasher, tieWasherToPlate,
+**                       tieAnchorToMortar, tieMortarToConcrete
+**        - Contact: contactPlateConcrete (penalty=1e4), contactShaftHole (penalty=1e4)
+**        - Step: adaptiveForExplicitSimulations, stepLength=1, 5.0mm displacement ramp with
+**                smooth polynomial f(t) = 6*t**5 - 15*t**4 + 10*t**3
+**        - Live AMR: marker = alphaP > 0.95, refineElSet=concrete, maxLevel=1, splitFactor=2,
+**                    minMarkedElements=10, checked every topology-check-frequency=1000 increments.
+**
+** CONSISTENT UNITS: N, mm, MPa, tonne, s.
+** 6 MM RAMP (2026-09-30): prescribed displacement 5.0 -> 6.0 mm, and stepLength 1 -> 1.2 so the loading rate
+** is unchanged (f(t) acts on the step progress [0,1], so the same smooth ramp is stretched over 1.2 s).
+** maxNumInc raised 1.2e6 -> 1.5e6 accordingly. Otherwise identical to the 5 mm run.
+
+**=================================================================================================
+** MESH
+**=================================================================================================
+*include, input=geometry/ringmesh_h4mm_v1/concrete_edelweissfe.inp
+*include, input=geometry/ringmesh_h4mm_v1/steel_edelweissfe.inp
+
+**=================================================================================================
+** MATERIALS
+**=================================================================================================
+** idx21 nonlocal micro-inertia is a MATERIAL property under current Marmot;
+*material, name=gcdp, id=gcdp
+**E         nu          fcy         fcu         fbu         ftu         Df          Ah
+30000.0,    0.2,        9.3,        28,         33,         2.2,      0.85,       0.08,
+**Bh        Ch          Dh          As          epsF,       lDamage     m           maxDmg
+0.003,      2.0,        0.000001,   1,         0.0130,     2,          1.00,       0.99,
+**drvdvMthd dTThrshHold viscosity   density     nonlocalViscosity  microInertia
+0,          1e-12,      0,          2.4e-7,     3e-4,              2.25e-8
+
+*material, name=VonMises, id=steelAnchor
+200000.0, 0.3, 1080.0, 0.0, 0.0, 0.0, 7.85e-7
+
+*material, name=VonMises, id=steelPlate
+200000.0, 0.3, 1080.0, 0.0, 0.0, 0.0, 7.85e-7
+
+*material, name=VonMises, id=steelFastener
+200000.0, 0.3, 1080.0, 0.0, 0.0, 0.0, 7.85e-7
+
+*material, name=LinearElastic, id=mortar
+5400.0, 0.0, 2.0e-7
+
+**=================================================================================================
+** SECTIONS
+**=================================================================================================
+*section, name=concreteSection, material=gcdp, type=solid
+concrete
+
+*section, name=anchorSection, material=steelAnchor, type=solid
+anchor
+
+*section, name=plateSection, material=steelPlate, type=solid
+plate
+
+*section, name=fastenerSection, material=steelFastener, type=solid
+washer
+nut
+
+*section, name=mortarSection, material=mortar, type=solid
+mortar
+
+**=================================================================================================
+** ARTIFICIAL BULK VISCOSITY (Marmot::FiniteElement::BulkViscosity)
+**=================================================================================================
+** Concrete: Abaqus/Explicit values (b1 linear, b2 quadratic), degraded on (c/c0)^2 with damage
+** to protect fracture energy in damaged elements
+*elementproperty, elSet=concrete, propertyName=bulk viscosity
+0.06, 1.2
+
+*elementproperty, elSet=concrete, propertyName=bulk viscosity damage degradation
+2.0
+
+** Steel parts (anchor, plate, washer, nut) & mortar
+*elementproperty, elSet=anchor, propertyName=bulk viscosity
+0.06, 1.2
+
+*elementproperty, elSet=plate, propertyName=bulk viscosity
+0.06, 1.2
+
+*elementproperty, elSet=washer, propertyName=bulk viscosity
+0.06, 1.2
+
+*elementproperty, elSet=nut, propertyName=bulk viscosity
+0.06, 1.2
+
+*elementproperty, elSet=mortar, propertyName=bulk viscosity
+0.06, 1.2
+
+**=================================================================================================
+** CONTACT / TIE FACET SURFACES
+**=================================================================================================
+*modelGenerator, generator=surfaceElementGenerator, name=genConcreteTop, executeAfterManualGeneration=True
+surface = concrete_top
+name    = concrete_top
+triangulation = midside
+
+*modelGenerator, generator=surfaceElementGenerator, name=genConcreteCoarseToMedium, executeAfterManualGeneration=True
+surface = concrete_coarse_to_medium
+name    = concrete_coarse_to_medium
+triangulation = midside
+
+*modelGenerator, generator=surfaceElementGenerator, name=genConcreteMediumToCoarse, executeAfterManualGeneration=True
+surface = concrete_medium_to_coarse
+name    = concrete_medium_to_coarse
+triangulation = midside
+
+*modelGenerator, generator=surfaceElementGenerator, name=genConcreteToMortar, executeAfterManualGeneration=True
+surface = concrete_to_mortar
+name    = concrete_to_mortar
+triangulation = midside
+
+*modelGenerator, generator=surfaceElementGenerator, name=genPlateBottom, executeAfterManualGeneration=True
+surface = plate_bottom
+name    = plate_bottom
+triangulation = midside
+
+*modelGenerator, generator=surfaceElementGenerator, name=genPlateTop, executeAfterManualGeneration=True
+surface = plate_top
+name    = plate_top
+triangulation = midside
+
+*modelGenerator, generator=surfaceElementGenerator, name=genMortarToConcrete, executeAfterManualGeneration=True
+surface = mortar_to_concrete
+name    = mortar_to_concrete
+triangulation = midside
+
+*modelGenerator, generator=surfaceElementGenerator, name=genMortarToAnchor, executeAfterManualGeneration=True
+surface = mortar_to_anchor
+name    = mortar_to_anchor
+triangulation = midside
+
+*modelGenerator, generator=surfaceElementGenerator, name=genAnchorToMortar, executeAfterManualGeneration=True
+surface = anchor_to_mortar
+name    = anchor_to_mortar
+triangulation = midside
+
+*modelGenerator, generator=surfaceElementGenerator, name=genAnchorToPlate, executeAfterManualGeneration=True
+surface = anchor_to_plate
+name    = anchor_to_plate
+triangulation = midside
+
+*modelGenerator, generator=surfaceElementGenerator, name=genPlateToAnchor, executeAfterManualGeneration=True
+surface = plate_to_anchor
+name    = plate_to_anchor
+triangulation = midside
+
+*modelGenerator, generator=surfaceElementGenerator, name=genWasherBottom, executeAfterManualGeneration=True
+surface = washer_bottom
+name    = washer_bottom
+triangulation = midside
+
+*modelGenerator, generator=surfaceElementGenerator, name=genWasherToNut, executeAfterManualGeneration=True
+surface = washer_to_nut
+name    = washer_to_nut
+triangulation = midside
+
+*modelGenerator, generator=surfaceElementGenerator, name=genNutToWasher, executeAfterManualGeneration=True
+surface = nut_to_washer
+name    = nut_to_washer
+triangulation = midside
+
+*modelGenerator, generator=surfaceElementGenerator, name=genNutToAnchor, executeAfterManualGeneration=True
+surface = nut_to_anchor
+name    = nut_to_anchor
+triangulation = midside
+
+*modelGenerator, generator=surfaceElementGenerator, name=genAnchorToNut, executeAfterManualGeneration=True
+surface = anchor_to_nut
+name    = anchor_to_nut
+triangulation = midside
+
+**=================================================================================================
+** TIE CONSTRAINTS (Abaqus *TIE, TYPE=SURFACE TO SURFACE -> EdelweissFE type=tie)
+**=================================================================================================
+** first-listed surface is the slave (finer mesh as slave, matching the source model's convention)
+
+*constraint, name=tieConcreteMediumToCoarse, type=tie
+slaveSurface=concrete_medium_to_coarse_facets, masterSurface=concrete_coarse_to_medium_facets
+
+*constraint, name=tieNutToAnchor, type=tie
+slaveSurface=anchor_to_nut_facets, masterSurface=nut_to_anchor_facets
+
+*constraint, name=tieNutToWasher, type=tie
+slaveSurface=nut_to_washer_facets, masterSurface=washer_to_nut_facets, positionTolerance=0.6
+
+*constraint, name=tieWasherToPlate, type=tie
+slaveSurface=washer_bottom_facets, masterSurface=plate_top_facets
+
+*constraint, name=tieAnchorToMortar, type=tie
+slaveSurface=mortar_to_anchor_facets, masterSurface=anchor_to_mortar_facets
+
+*constraint, name=tieMortarToConcrete, type=tie
+slaveSurface=concrete_to_mortar_facets, masterSurface=mortar_to_concrete_facets
+
+**=================================================================================================
+** CONTACT (Abaqus General Contact, linear pressure-overclosure -> penalty=1e4, type=quadratic GPTS)
+**=================================================================================================
+** penalty=1e4 on BOTH contacts -- the proven baseline fix, unchanged.
+*constraint, name=contactPlateConcrete, type=surfaceToDeformableSurfacePenalty
+slaveSurface=plate_bottom_facets, masterSurface=concrete_top_facets, penalty=1e4, sliding=small, type=quadratic, nQuadraturePoints=3
+
+*constraint, name=contactShaftHole, type=surfaceToDeformableSurfacePenalty
+slaveSurface=anchor_to_plate_facets, masterSurface=plate_to_anchor_facets, penalty=1e4, sliding=small, type=quadratic, nQuadraturePoints=3
+
+**=================================================================================================
+** LIVE MESH REFINEMENT (h-adaptivity) -- marker: alphaP > 0.95
+**=================================================================================================
+*modelModifier, type=hAdaptivity, name=amrConcreteAlphaP
+>>marker, type=fieldOutput, fieldOutput=alphaP, operator='>', threshold=0.95
+refineElSet=concrete
+maxLevel=1
+splitFactor=2
+minMarkedElements=10
+
+**=================================================================================================
+** JOB / SOLVER
+**=================================================================================================
+*job, name=anchorPryOutRingMeshH4mmAmrAlphaP095U6mmMs100, domain=3d
+*solver, solver=NEDParallel, name=theSolver
+courant-number=0.3
+output-frequency=1000
+topology-check-frequency=1000
+contact-update-frequency=500
+report-performance=True
+lumped-quantity-conservation-tolerance=5e-6
+
+**=================================================================================================
+** FIELD OUTPUTS
+**=================================================================================================
+*fieldOutput
+>>perElement, name=alphaP, elSet=concrete, result=alphaP, quadraturePoint=0:8, f(x)='np.max(x,axis=1)'
+>>perElement, name=damage, elSet=concrete, result=omega, quadraturePoint=0:8, f(x)='np.max(x,axis=1)'
+>>perNode, name=dispConcrete, elSet=concrete, field=displacement, result=U
+>>perNode, name=dispAnchor, elSet=anchor, field=displacement, result=U
+>>perNode, name=dispPlate, elSet=plate, field=displacement, result=U
+>>perNode, name=dispMortar, elSet=mortar, field=displacement, result=U
+>>perNode, name=dispNut, elSet=nut, field=displacement, result=U
+>>perNode, name=dispWasher, elSet=washer, field=displacement, result=U
+>>perNode, name=nonlocalDamage, elSet=concrete, field=nonlocal damage, result=U
+>>perNode, name=RF_loading, nSet=plate_left_loading, field=displacement, result=P, f(x)='np.sum(x[:,0])', saveHistory=True, export=RF_loading
+>>perNode, name=U_loading, nSet=plate_left_loading, field=displacement, result=U, f(x)='np.mean(x[:,0])', saveHistory=True, export=U_loading
+>>perElement, name=maxDamage, elSet=concrete, result=omega, quadraturePoint=0:8, f(x)='np.max(x)', saveHistory=True, export=maxDamage
+
+*output, type=ensight, name=esExport
+>>perNode, fieldOutput=dispConcrete
+>>perNode, fieldOutput=dispAnchor
+>>perNode, fieldOutput=dispPlate
+>>perNode, fieldOutput=dispMortar
+>>perNode, fieldOutput=dispNut
+>>perNode, fieldOutput=dispWasher
+>>perNode, fieldOutput=nonlocalDamage
+>>perElement, fieldOutput=damage
+>>perElement, fieldOutput=alphaP
+>>configuration, overwrite=yes
+
+*output, type=monitor, name=monitor
+fieldOutput=RF_loading
+fieldOutput=U_loading
+
+** Checkpoints, so an interrupted run resumes instead of restarting from zero.
+*output, type=restart, name=restart
+writeInterval=2, baseName=restart, numberOfFilesToKeep=3
+
+** LEO4 redo (2026-09-26): fresh start (no *restart readFrom) on the conforming hanging-node AMR of
+** EdelweissFE #170 (image a59ae166); lumped-quantity-conservation-tolerance is a native option there.
+
+**=================================================================================================
+** STEPS
+**=================================================================================================
+** stepLength=1, 5.0mm displacement ramp with smooth polynomial f(t) = 6*t**5 - 15*t**4 + 10*t**3
+*step, type=adaptiveForExplicitSimulations, solver=theSolver
+maxInc=1, minInc=1e-14, maxNumInc=1500000, maxIter=25, stepLength=1.2
+>>dirichlet, name=fixLeft,        nSet=left,           field=displacement, 1=0, 2=0, 3=0
+>>dirichlet, name=fixRight,       nSet=right,          field=displacement, 1=0, 2=0, 3=0
+>>dirichlet, name=fixBack,        nSet=back,           field=displacement, 1=0, 2=0, 3=0
+>>dirichlet, name=fixBottom,      nSet=bottom,         field=displacement, 1=0, 2=0, 3=0
+>>dirichlet, name=zSymmConcrete,  nSet=z_symm_concrete, field=displacement, 3=0
+>>dirichlet, name=zSymmSteel,     nSet=z_symm_steel,    field=displacement, 3=0
+>>dirichlet, name=plateXFix,      nSet=plate_left_loading, field=displacement, 1=6.0, f(t)='6*t**5 - 15*t**4 + 10*t**3'

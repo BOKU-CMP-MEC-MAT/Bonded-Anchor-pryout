@@ -1,0 +1,14 @@
+id: uc-cylinder-s002
+title: explicit, full 3D 50,160 GC3D20R, bonded platens, lognormal random strength field (seed per run) + live AMR on damage > 0.1, epsF 0.0032
+status: candidate
+parent: uc-cylinder-s001
+solver: NEDParallel
+factor_to_full: 1
+material: {concrete: gcdp_E1/v2_epsF0032}
+geometry: [cylinder_v1]
+mass_scaling: "density 3.84e-6 (edge-breakout explicit E1 set), smoothstep uz = -3 mm over t = 1"
+random_field: "GSTools Gaussian, l = 25 mm, lambda = exp(0.05 xi - 0.05^2/2) on fcy/fcu/fbu, lambda^(2/3) on ftu; seed in run.yaml"
+deck_edits:
+  - "s001 deck with epsF 0.0037 -> 0.0032 and a header line; nothing else"
+  - "test.inp and job_leo5.sh keep the SEED placeholder: each run's files = these with SEED -> <seed>"
+job_script: "job_leo5.sh: 16 cores (--hint=nomultithread), 3 d, pinned edelweissfe-804d3817-e992a3f4-gcdp-cdp.sif (contains PR #182), no hot-patch binds"

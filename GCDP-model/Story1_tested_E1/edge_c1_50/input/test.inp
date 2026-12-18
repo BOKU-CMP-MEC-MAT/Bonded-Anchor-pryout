@@ -1,0 +1,333 @@
+** eb-c1_50-s022 (2026-10-13): eb-c1_50-s019 with GCDP epsF 0.0037 -> 0.0032 (materials/gcdp_E1/v2_epsF0032), nothing else changed.
+**=================================================================================================
+** Bonded Anchor Edge Breakout (c1 = 50mm) -- C-SECTION / L-BEAM FIXTURE -- EdelweissFE Explicit (NEDParallel)
+**=================================================================================================
+** 2026-10-06 c1=50 SIBLING of wanwendner_edge_breakout_c1_150_explicit_amr_h8mm_meshv4_csection_s2s_dmg02: same deck, concrete+STLs from wanwendner_edge_breakout_c1_50_explicit_amr_h8mm_meshv3_washernut_s2s_dmg02, steel from Alexandros' generator re-run with c=50 (mesh/generate_edgebreakout_setup_c50.py).
+** Original c1=150 notes: identical to wanwendner_edge_breakout_c1_150_explicit_amr_h8mm_meshv4_washernut_s2s_dmg02 (concrete
+** mesh meshv4 REUSED unchanged, rigid STL supports, GCDP dmg02 constants, bulk viscosity, AMR, solver) EXCEPT the
+** steel fixture, which is taken from Alexandros' Abaqus model Bonded-Anchor-pryout_public 6f39825
+** (FE-GCDP-model/Edgebreakout_setup_model, drawings sheets 3-6): mesh/steel_alexandros_6f39825.inp converted by
+** mesh/convert_csection_steel.py (his plate/hplate/timber dropped; ids offset by 1e6).
+**   anchor M16 (y=-100..46) + 1 mm mortar, sleeve O50x20 (bore = anchor), washer O56x6 (hole O18),
+**   nut 24AF x 14, half C-section (web 20 with O50 hole, flange 20, 110 x 100 x 80), L100x100x10 beam
+**   (x=-350..250, web z=-60..-50).
+** Load path: L-beam end (x=250) displaced u1=5 mm (smoothstep), u2, u3 FREE; L back end (x=-350) u2=u3=0.
+**   L web -- C flange tied (replaces the 6 M14 bolts); C web hole bears on the sleeve by contact;
+**   sleeve tied to the anchor; washer tied to the sleeve top; nut tied to washer and anchor.
+** DEVIATION from Alexandros' Abaqus deck: the washer is NOT tied to the C web top (that tie would glue the C to the
+**   anchor in shear and bypass the hole bearing); washer-C web is a compression-only penalty contact (hold-down).
+** C bottom, L bottom and sleeve bottom bear on the concrete top by penalty contact (frictionless).
+** Steel: all fixture parts share 'steel' (VonMises, fy=1080 MPa, as in the washernut run).
+** MASS SCALING 100 (2026-10-08): densities = 100 x physical (concrete 2.4e-7, steel 7.85e-7, mortar 2.0e-7 t/mm^3) instead of
+** ~1600x (concrete 3.84e-6, steel 1.256e-5; mortar was 3.2e-5 = 16000x). GCDP microInertia/nonlocalViscosity unchanged.
+** Sibling of the c1_100 ms100 run (LEO5 8024302).
+** Units: N, mm, MPa, tonne, s
+
+**=================================================================================================
+** MESH
+**=================================================================================================
+*include, input=geometry/concrete_c1_50_meshv3/concrete_edelweissfe.inp
+*include, input=geometry/steel_csection_c1_50_v1/steel_edelweissfe.inp
+
+**=================================================================================================
+** DISCRETE RIGID SUPPORT BODIES
+**=================================================================================================
+*modelGenerator, generator=discreteRigidBodyGenerator, name=bottomPlate, executeAfterManualGeneration=True
+filename=geometry/supports_c1_50_v1/bottom_plate.stl
+mass=1.0
+inertia="1.0, 1.0, 1.0"
+
+*modelGenerator, generator=discreteRigidBodyGenerator, name=frontSupportPlate, executeAfterManualGeneration=True
+filename=geometry/supports_c1_50_v1/front_support_plate.stl
+mass=1.0
+inertia="1.0, 1.0, 1.0"
+
+*modelGenerator, generator=discreteRigidBodyGenerator, name=topSupportPlate, executeAfterManualGeneration=True
+filename=geometry/supports_c1_50_v1/top_support_plate.stl
+mass=1.0
+inertia="1.0, 1.0, 1.0"
+
+**=================================================================================================
+** MATERIALS
+**=================================================================================================
+*material, name=gcdp, id=gcdp
+**E         nu          fcy         fcu         fbu         ftu         Df          Ah
+30600.0,    0.2,        9.3,        32.3,       36.0,       2.7,        0.85,       0.08,
+**Bh        Ch          Dh          As          epsF,       lDamage     m           maxDmg
+0.003,      2.0,        0.000001,   1.0,        0.0032,     4.0,        1.00,       0.995,
+**drvdvMthd dTThrshHold viscosity   density     nonlocalViscosity  microInertia
+0,          1e-12,      0,          2.4e-7,     3e-4,              2.25e-8
+
+*material, name=VonMises, id=steel
+200000.0, 0.3, 1080.0, 0.0, 0.0, 0.0, 7.85e-7
+
+*material, name=LinearElastic, id=mortar
+5400.0, 0.0, 2.0e-7
+
+**=================================================================================================
+** SECTIONS
+**=================================================================================================
+*section, name=concreteSection, material=gcdp, type=solid
+concrete
+
+*section, name=steelSection, material=steel, type=solid
+steel
+
+*section, name=mortarSection, material=mortar, type=solid
+mortar
+
+**=================================================================================================
+** ARTIFICIAL BULK VISCOSITY (Marmot::FiniteElement::BulkViscosity)
+**=================================================================================================
+*elementproperty, elSet=concrete, propertyName=bulk viscosity
+0.06, 1.2
+
+*elementproperty, elSet=concrete, propertyName=bulk viscosity damage degradation
+2.0
+
+*elementproperty, elSet=steel, propertyName=bulk viscosity
+0.06, 1.2
+
+*elementproperty, elSet=mortar, propertyName=bulk viscosity
+0.06, 1.2
+
+**=================================================================================================
+** CONTACT / TIE FACET SURFACES
+**=================================================================================================
+*modelGenerator, generator=surfaceElementGenerator, name=genBottom, executeAfterManualGeneration=True
+surface = bottom
+name    = bottom
+triangulation = midside
+
+*modelGenerator, generator=surfaceElementGenerator, name=genFrontSupportSurface, executeAfterManualGeneration=True
+surface = front_support_surface
+name    = front_support_surface
+triangulation = midside
+
+*modelGenerator, generator=surfaceElementGenerator, name=genTopSupportSurface, executeAfterManualGeneration=True
+surface = top_support_surface
+name    = top_support_surface
+triangulation = midside
+
+*modelGenerator, generator=surfaceElementGenerator, name=genConcreteTop, executeAfterManualGeneration=True
+surface = concrete_top
+name    = concrete_top
+triangulation = midside
+
+*modelGenerator, generator=surfaceElementGenerator, name=genConcreteToMortar, executeAfterManualGeneration=True
+surface = concrete_to_mortar
+name    = concrete_to_mortar
+triangulation = midside
+
+*modelGenerator, generator=surfaceElementGenerator, name=genMortarToConcrete, executeAfterManualGeneration=True
+surface = mortar_to_concrete
+name    = mortar_to_concrete
+triangulation = midside
+
+*modelGenerator, generator=surfaceElementGenerator, name=genMortarToAnchor, executeAfterManualGeneration=True
+surface = mortar_to_anchor
+name    = mortar_to_anchor
+triangulation = midside
+
+*modelGenerator, generator=surfaceElementGenerator, name=genAnchorToMortar, executeAfterManualGeneration=True
+surface = anchor_to_mortar
+name    = anchor_to_mortar
+triangulation = midside
+
+*modelGenerator, generator=surfaceElementGenerator, name=genSleeveBore, executeAfterManualGeneration=True
+surface = sleeve_bore
+name    = sleeve_bore
+triangulation = midside
+
+*modelGenerator, generator=surfaceElementGenerator, name=genSleeveOuter, executeAfterManualGeneration=True
+surface = sleeve_outer
+name    = sleeve_outer
+triangulation = midside
+
+*modelGenerator, generator=surfaceElementGenerator, name=genSleeveBottom, executeAfterManualGeneration=True
+surface = sleeve_bottom
+name    = sleeve_bottom
+triangulation = midside
+
+*modelGenerator, generator=surfaceElementGenerator, name=genSleeveTop, executeAfterManualGeneration=True
+surface = sleeve_top
+name    = sleeve_top
+triangulation = midside
+
+*modelGenerator, generator=surfaceElementGenerator, name=genWasherBottom, executeAfterManualGeneration=True
+surface = washer_bottom
+name    = washer_bottom
+triangulation = midside
+
+*modelGenerator, generator=surfaceElementGenerator, name=genWasherTop, executeAfterManualGeneration=True
+surface = washer_top
+name    = washer_top
+triangulation = midside
+
+*modelGenerator, generator=surfaceElementGenerator, name=genNutBottom, executeAfterManualGeneration=True
+surface = nut_bottom
+name    = nut_bottom
+triangulation = midside
+
+*modelGenerator, generator=surfaceElementGenerator, name=genNutBore, executeAfterManualGeneration=True
+surface = nut_bore
+name    = nut_bore
+triangulation = midside
+
+*modelGenerator, generator=surfaceElementGenerator, name=genCHole, executeAfterManualGeneration=True
+surface = c_hole
+name    = c_hole
+triangulation = midside
+
+*modelGenerator, generator=surfaceElementGenerator, name=genCBottom, executeAfterManualGeneration=True
+surface = c_bottom
+name    = c_bottom
+triangulation = midside
+
+*modelGenerator, generator=surfaceElementGenerator, name=genCWebtop, executeAfterManualGeneration=True
+surface = c_webtop
+name    = c_webtop
+triangulation = midside
+
+*modelGenerator, generator=surfaceElementGenerator, name=genCFlangeOuter, executeAfterManualGeneration=True
+surface = c_flange_outer
+name    = c_flange_outer
+triangulation = midside
+
+*modelGenerator, generator=surfaceElementGenerator, name=genLWebInner, executeAfterManualGeneration=True
+surface = l_web_inner
+name    = l_web_inner
+triangulation = midside
+
+*modelGenerator, generator=surfaceElementGenerator, name=genLBottom, executeAfterManualGeneration=True
+surface = l_bottom
+name    = l_bottom
+triangulation = midside
+
+**=================================================================================================
+** CONSTRAINTS: TIES & CONTACT
+**=================================================================================================
+*constraint, name=tieAnchorToMortar, type=tie
+slaveSurface=mortar_to_anchor_facets, masterSurface=anchor_to_mortar_facets
+
+*constraint, name=tieMortarToConcrete, type=tie
+slaveSurface=concrete_to_mortar_facets, masterSurface=mortar_to_concrete_facets
+
+*constraint, name=tieSleeveToAnchor, type=tie
+slaveSurface=sleeve_bore_facets, masterSurface=anchor_to_mortar_facets
+
+*constraint, name=tieWasherToSleeve, type=tie
+slaveSurface=sleeve_top_facets, masterSurface=washer_bottom_facets
+
+*constraint, name=tieNutToWasher, type=tie
+slaveSurface=nut_bottom_facets, masterSurface=washer_top_facets
+
+*constraint, name=tieNutToAnchor, type=tie
+slaveSurface=nut_bore_facets, masterSurface=anchor_to_mortar_facets
+
+** C flange (110 long) is the slave: it lies entirely on the 600 mm L web
+*constraint, name=tieCFlangeToLWeb, type=tie
+slaveSurface=c_flange_outer_facets, masterSurface=l_web_inner_facets
+
+** C web hole bears on the sleeve (both R = 25, zero nominal gap)
+*constraint, name=contactSleeveHole, type=surfaceToDeformableSurfacePenalty
+slaveSurface=sleeve_outer_facets, masterSurface=c_hole_facets, penalty=1e4, sliding=small, type=quadratic, nQuadraturePoints=3
+
+*constraint, name=contactWasherWeb, type=surfaceToDeformableSurfacePenalty
+slaveSurface=washer_bottom_facets, masterSurface=c_webtop_facets, penalty=1e4, sliding=small, type=quadratic, nQuadraturePoints=3
+
+*constraint, name=contactCConcrete, type=surfaceToDeformableSurfacePenalty
+slaveSurface=c_bottom_facets, masterSurface=concrete_top_facets, penalty=1e4, sliding=small, type=quadratic, nQuadraturePoints=3
+
+*constraint, name=contactLConcrete, type=surfaceToDeformableSurfacePenalty
+slaveSurface=l_bottom_facets, masterSurface=concrete_top_facets, penalty=1e4, sliding=small, type=quadratic, nQuadraturePoints=3
+
+*constraint, name=contactSleeveConcrete, type=surfaceToDeformableSurfacePenalty
+slaveSurface=sleeve_bottom_facets, masterSurface=concrete_top_facets, penalty=1e4, sliding=small, type=quadratic, nQuadraturePoints=3
+
+*constraint, name=contactBottom, type=surfaceToDiscreteRigidBodyPenalty
+slaveSurface=bottom_facets, rigidBody=bottomPlate, penalty=4e3, type=linear, nQuadraturePoints=3, searchDistance=2.0
+
+*constraint, name=contactFront, type=surfaceToDiscreteRigidBodyPenalty
+slaveSurface=front_support_surface_facets, rigidBody=frontSupportPlate, penalty=4e3, type=linear, nQuadraturePoints=3, searchDistance=2.0
+
+*constraint, name=contactTop, type=surfaceToDiscreteRigidBodyPenalty
+slaveSurface=top_support_surface_facets, rigidBody=topSupportPlate, penalty=4e3, type=linear, nQuadraturePoints=3, searchDistance=2.0
+
+**=================================================================================================
+** ADAPTIVE MESH REFINEMENT (h-adaptivity)
+**=================================================================================================
+** Marker 1: borehole-adjacent ring, refined once at t=0 (initialOnly), reusing the concrete_to_mortar
+**           surface we already export -- no dedicated Cubit elset needed.
+** Marker 2: live, wherever the GCDP hardening/damage variable alphaP exceeds 0.5.
+** (2026-09-21: root cause of the increment-2 return-mapping failure found and fixed -- a degenerate
+** zero-area triangle in the top_support_plate.stl contact geometry, not AMR. See
+** mesh/convert_edge_breakout_mesh.py's write_box_stl fix. Marker 1 restored.)
+*modelModifier, type=hAdaptivity, name=amrConcrete
+>>marker, type=surface, surface=concrete_to_mortar, initialOnly=True
+>>marker, type=fieldOutput, fieldOutput=alphaP, operator='>', threshold=0.5, halo=1
+>>marker, type=fieldOutput, fieldOutput=damage, operator='>', threshold=0.2, halo=1
+refineElSet=concrete
+maxLevel=1
+splitFactor=2
+minMarkedElements=10
+
+**=================================================================================================
+** JOB / SOLVER
+**=================================================================================================
+*job, name=edgeBreakoutC1_50AmrH8mmMeshV3CSectionMs100, domain=3d
+*solver, solver=NEDParallel, name=theSolver
+courant-number=0.3
+output-frequency=1000
+topology-check-frequency=1000
+contact-update-frequency=500
+lumped-quantity-conservation-tolerance=5e-6
+report-performance=True
+
+**=================================================================================================
+** FIELD OUTPUTS
+**=================================================================================================
+*fieldOutput
+>>perElement, name=alphaP, elSet=concrete, result=alphaP, quadraturePoint=0:8, f(x)='np.max(x,axis=1)'
+>>perElement, name=damage, elSet=concrete, result=omega, quadraturePoint=0:8, f(x)='np.max(x,axis=1)'
+>>perNode, name=dispConcrete, elSet=concrete, field=displacement, result=U
+>>perNode, name=dispSteel, elSet=steel, field=displacement, result=U
+>>perNode, name=dispMortar, elSet=mortar, field=displacement, result=U
+>>perNode, name=nonlocalDamage, elSet=concrete, field=nonlocal damage, result=U
+>>perNode, name=RF_loading, nSet=shear_loading, field=displacement, result=P, f(x)='np.sum(x[:,0])', saveHistory=True, export=RF_loading
+>>perNode, name=U_loading, nSet=shear_loading, field=displacement, result=U, f(x)='np.mean(x[:,0])', saveHistory=True, export=U_loading
+>>perNode, name=U_lback, nSet=l_back, field=displacement, result=U, f(x)='np.mean(x[:,0])', saveHistory=True, export=U_lback
+>>perElement, name=maxDamage, elSet=concrete, result=omega, quadraturePoint=0:8, f(x)='np.max(x)', saveHistory=True, export=maxDamage
+
+*output, type=ensight, name=esExport
+>>perNode, fieldOutput=dispConcrete
+>>perNode, fieldOutput=dispSteel
+>>perNode, fieldOutput=dispMortar
+>>perNode, fieldOutput=nonlocalDamage
+>>perElement, fieldOutput=damage
+>>perElement, fieldOutput=alphaP
+>>configuration, overwrite=yes
+
+*output, type=monitor, name=monitor
+fieldOutput=RF_loading
+fieldOutput=U_loading
+
+*output, type=restart, name=restart
+writeInterval=2, baseName=restart, numberOfFilesToKeep=3
+
+**=================================================================================================
+** STEPS
+**=================================================================================================
+*step, type=adaptiveForExplicitSimulations, solver=theSolver
+maxInc=1, minInc=1e-14, maxNumInc=1200000, maxIter=25, stepLength=1
+>>dirichlet, name=fixBottomRPDisp, nSet=bottomPlate_rp,       field=displacement, 1=0, 2=0, 3=0
+>>dirichlet, name=fixBottomRPRot,  nSet=bottomPlate_rp,       field=rotation,     1=0, 2=0, 3=0
+>>dirichlet, name=fixFrontRPDisp,  nSet=frontSupportPlate_rp,  field=displacement, 1=0, 2=0, 3=0
+>>dirichlet, name=fixFrontRPRot,   nSet=frontSupportPlate_rp,  field=rotation,     1=0, 2=0, 3=0
+>>dirichlet, name=fixTopRPDisp,    nSet=topSupportPlate_rp,    field=displacement, 1=0, 2=0, 3=0
+>>dirichlet, name=fixTopRPRot,     nSet=topSupportPlate_rp,    field=rotation,     1=0, 2=0, 3=0
+>>dirichlet, name=fixBack,         nSet=back_support,          field=displacement, 2=0, 3=0
+>>dirichlet, name=zSymmConcrete,   nSet=z_symm_concrete,       field=displacement, 3=0
+>>dirichlet, name=zSymmSteel,      nSet=z_symm_steel,          field=displacement, 3=0
+>>dirichlet, name=lBackYZ,         nSet=l_back,                field=displacement, 2=0.0, 3=0.0
+>>dirichlet, name=lEndJackLoad,   nSet=shear_loading,         field=displacement, 1=5.0, f(t)='6*t**5 - 15*t**4 + 10*t**3'

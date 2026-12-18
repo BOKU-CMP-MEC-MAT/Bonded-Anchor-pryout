@@ -1,0 +1,10 @@
+rows: 169
+peak_RF_raw: 531494  # modelled part, |RF|, model units (N)
+u_at_peak: 0.422439  # mm
+t_at_peak: 0.282582
+factor_to_full: 1
+peak_RF_full_kN: 531.5
+last_t: 0.587316
+last_u: 1.98126
+last_RF_over_peak: 0.022
+peak_stress_MPa: 30.08  # peak_RF / (pi * 75^2); experiment 32.3 MPa (mean)

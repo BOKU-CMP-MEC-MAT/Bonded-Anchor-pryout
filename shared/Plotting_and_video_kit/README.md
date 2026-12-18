@@ -210,8 +210,15 @@ The kit draws the platens (Ø190 × 12 mm) and the rollers (Ø15 mm) unless you 
 
 | case | x | y | from `[force]` |
 |---|---|---|---|
-| `cube`, `cylinder` | strain ε [‰] = shortening platen to platen / height | stress σ [MPa] = total load / nominal area (150², π·75²) | `u_col` = shortening [mm], `F_col` = total load [kN]; or `input = "stress_strain"` with `u_col` = strain (`u_factor` → ‰) and `F_col` = stress (`F_factor` → MPa) |
+| `cube` | strain ε [‰] = shortening platen to platen / 150 mm | stress σ [MPa] = total load / 150² | `u_col` = shortening [mm], `F_col` = total load [kN]; or `input = "stress_strain"` with `u_col` = strain (`u_factor` → ‰) and `F_col` = stress (`F_factor` → MPa) |
+| `cylinder` | strain ε [‰] = shortening over the **100 mm base length at mid-height** (y = 100 to 200) / 100 mm | stress σ [MPa] = total load / (π·75²) | `u_col` = shortening over the base length [mm], `F_col` = total load [kN]; or `input = "stress_strain"` as for the cube |
 | `tpb` | CMOD [mm] | total load F [kN] | `u_col` = CMOD [mm], `F_col` = load [kN] (× 4 for a quarter model, × 2 for a half model) |
+
+**Cylinder strain over 100 mm** (meeting 13, 16 Dec 2026). The experiments measured the cylinder strain between two
+steel rings 100 mm apart at mid-height, not platen to platen. Give the shortening between the planes y = 100 and
+y = 200 mm (paper frame). `[force] base_length` (mm) overrides the default of the
+specimen (cube 150, cylinder 100); any other value prints a warning, because the curve is then not comparable with
+the tests.
 
 `abs = true` in `[force]` takes |u| and |F| (reactions and shortening are often negative), as the paper scripts do.
 `plot_force_displacement.py` writes `..._sigma_eps.csv` (`strain_permille,stress_MPa`) or `..._F_CMOD.csv`

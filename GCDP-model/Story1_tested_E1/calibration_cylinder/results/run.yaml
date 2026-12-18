@@ -1,0 +1,22 @@
+setup: "uc-cylinder-s002"
+machine: "LEO5"
+job: 8095207
+seed: 3
+deck: "test.inp of the setup with SEED -> 3, staged by tools/stage_run.py (geometry path rewritten)"
+deck_sha256: "3ea0315f1f63077195ddfba7132752256fa08756015b1467b93b564e88af04c6"
+job_script_sha256: "ef4bbd098dec2206dcc7168b45ce797fb3d5aebde416e06a93b24ace86bc6340"
+job_script_edit: "job_leo5.sh of the setup with SEED -> 3"
+materialProperties_csv_sha256: "03ec5d3a6c04386cfa754c7a043178ed34c7eaf0bef758aa5973661bbeccfc9a"
+materialProperties_csv_note: "random strength field written by >>writeMaterialPropertiesToFile (GSTools 1.7.0, seed 3), 9.07 MB, not committed; LEO5:$SCRATCH/uc_cylinder_s002_epsF0032_rf_s3/materialProperties.csv"
+image: "edelweissfe-804d3817-e992a3f4-gcdp-cdp.sif"
+image_inferred: false
+hotpatches: []
+threads: 16
+start: "2026-10-17T19:42:19"
+end: "2026-10-19T19:05:43"
+outcome: "stopped_post_peak"
+outcome_note: "cancelled by the user 2026-10-19 (scancel) at t=0.587, u=1.98 mm; last RF = 2.2 % of peak; no 'Return mapping failed' in the log; MaxRSS 47.3 GiB of 64000 MB"
+last_t: 0.587316
+snapshot: {t: 0.5113, u: 1.564, criterion: "first output frame with |RF| < 5 % of peak after the peak (4.98 %)", esExport: "LEO5:/scratch/c8441141/uc_cylinder_s002_epsF0032_rf_s3/esExport"}
+staged_from: "repo commit 7da75a7 (tools/stage_run.py)"
+heavy_data: "LEO5:$SCRATCH/uc_cylinder_s002_epsF0032_rf_s3/ (20 GB: esExport, restart_[0-2].h5, materialProperties.csv)"

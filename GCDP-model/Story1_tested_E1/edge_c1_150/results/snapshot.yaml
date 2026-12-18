@@ -1,0 +1,12 @@
+source: /scratch/c8441141/wanwendner_edge_breakout_c1_150_s019_csection_ms100_epsF0032/esExport.case (LEO4)
+requested_time: 0.428410891
+frame_time: 0.428410891
+blocks:
+  concrete: {points: 663095, cells: 153585, arrays: [U, damage (cell)]}
+  steel: {points: 10831, cells: 7021, arrays: [U]}
+  mortar: {points: 416, cells: 175, arrays: [U]}
+  RIGIDBODY_bottomPlate: {points: 8, cells: 12, arrays: []}
+  RIGIDBODY_frontSupportPlate: {points: 8, cells: 12, arrays: []}
+  RIGIDBODY_topSupportPlate: {points: 8, cells: 12, arrays: []}
+selection: "last output frame (t = 0.4284, |RF| 7.3 % of peak): no frame after the peak fell below 5 % and no movie"
+exported_with: tools/export_snapshot.py (2026-10-16, x9, pyvista 0.48.4 / VTK 9.6.2) from frame 630 (var) + geometry.geo_0247 copied from LEO4 with a one-frame case file

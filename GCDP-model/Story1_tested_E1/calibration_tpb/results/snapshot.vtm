@@ -1,0 +1,6 @@
+<?xml version="1.0"?>
+<VTKFile type="vtkMultiBlockDataSet" version="1.0">
+  <vtkMultiBlockDataSet>
+    <DataSet index="0" name="concrete" file="snapshot/concrete.vtu"/>
+  </vtkMultiBlockDataSet>
+</VTKFile>

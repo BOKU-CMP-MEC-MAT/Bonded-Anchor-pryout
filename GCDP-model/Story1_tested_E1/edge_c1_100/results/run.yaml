@@ -1,0 +1,21 @@
+setup: "eb-c1_100-s035"
+machine: "LEO4"
+job: "8528912"
+image: "edelweissfe-51b34c04-74a65916-gcdp-cdp-leo4.sif"
+image_inferred: false
+hotpatches: []
+threads: 14
+start: "2026-10-13T20:42:13"
+end: "2026-10-15T07:32:21"
+outcome: "stopped_post_peak"
+failure: "cancelled 2026-10-15 (user) at t=0.421 (RF 0.9 % of peak); no GCDP return-mapping failure in the log"
+last_t: 0.421282
+snapshot:
+  t: 0.4028
+  u: 1.611
+  criterion: "first output frame with |RF| < 5 % of peak after the peak"
+  esExport: "LEO4:/scratch/c8441141/wanwendner_edge_breakout_c1_100_s035_csection_ms100_epsF0032/esExport"
+csv_source: "LEO4:wanwendner_edge_breakout_c1_100_s035_csection_ms100_epsF0032"
+staged_from: "repo commit 2b996fd (tools/stage_run.py)"
+heavy_data: "LEO4:/scratch/c8441141/wanwendner_edge_breakout_c1_100_s035_csection_ms100_epsF0032/esExport (run dir 6.5G incl. restart files)"
+notes: ["14 slots on a node shared with eb-c1_50-s022 (8528914) until 2026-10-14", "post-peak plateau at 15-16 % of peak (t 0.33-0.40) like the parent s032, then down to ~1 %", "superseded VSC-5 attempt 8755409 crashed on $DATA ENOSPC after 4 min, not recorded as a run"]

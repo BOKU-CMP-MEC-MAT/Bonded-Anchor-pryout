@@ -1,0 +1,20 @@
+id: "eb-c1_150-s019"
+title: "C-section fixture, explicit, mass scaling x100, epsF 0.0032"
+status: "recommended"
+parent: "eb-c1_150-s015"
+solver: "NEDParallel"
+factor_to_full: 2
+material:
+  concrete: "gcdp_E1/v2_epsF0032"
+  steel: "steel/v1_vonmises_fy1080"
+  mortar: "mortar/v1_linear_E5400"
+geometry: ["concrete_c1_150_meshv4", "supports_c1_150_v1", "steel_csection_c1_150_v1"]
+mass_scaling: "density x100 (concrete 2.4e-7, steel 7.85e-7, mortar 2.0e-7)"
+origin:
+  machine: "x9 (created in this repository)"
+  deck_sha256: "92309f6f32e36c4c96757bb59c28b232922dc0537ed98852d2529e02b6533bc7"
+  job_script: "job_vsc5.sh"
+deck_stored: true
+deck_edits: []
+known_issues: ["bottom support is a 50 mm rigid strip (bottom_plate.stl), not the real support (parked 2026-10-11)"]
+gcdp_params: "30600.0 0.2 9.3 32.3 36.0 2.7 0.85 0.08 0.003 2.0 0.000001 1.0 0.0032 4.0 1.00 0.995 0 1e-12 0 2.4e-7 3e-4 2.25e-8"

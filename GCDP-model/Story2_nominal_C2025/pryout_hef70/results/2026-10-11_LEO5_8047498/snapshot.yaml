@@ -1,0 +1,12 @@
+source: /gpfs/gpfs1/scratch/c8441141/AnchorPryOut_hef70_explicit_ringmesh_h4mm_amr_alphaP095_conforming_u6mm_ms100_restart1/esExport.case
+requested_time: 1.0535
+frame_time: 1.05347192
+blocks:
+  concrete: {points: 368812, cells: 85565, arrays: [U, damage (cell)]}
+  anchor: {points: 2652, cells: 1938, arrays: [U]}
+  plate: {points: 5705, cells: 4506, arrays: [U]}
+  mortar: {points: 870, cells: 392, arrays: [U]}
+  washer: {points: 228, cells: 108, arrays: [U]}
+  nut: {points: 440, cells: 245, arrays: [U]}
+selection: "the movie's last frame (t = 1.0535, u = 5.91 mm); the movie covers 8028115 + this continuation"
+exported_with: tools/export_snapshot.py (2026-10-13, LEO5 envs/pyvista_egl, pyvista 0.48.4 / VTK 9.3.1)

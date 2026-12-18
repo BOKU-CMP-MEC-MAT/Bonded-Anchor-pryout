@@ -1,0 +1,33 @@
+# PAPER REFERENCE (Table edge breakout, c1 = 150 mm: 68.68 kN, x100, epsF 0.0032). Reproduces the GCDP result of the paper from the round-robin repository.
+# Forces: repository CSVs (authoritative).  3D: full EnSight series if available locally, else the repository snapshot.
+group = "BOKU Vienna"
+method = "GCDP"
+benchmark = "edge"
+case = "c1_150"
+variant = "s019"
+
+[results]
+path = "results/snapshot.vtm"                       # last output step; the full series is in the BOKU archive
+heavy_data = "LEO4:$SCRATCH/wanwendner_edge_breakout_c1_150_s019_csection_ms100_epsF0032/esExport"
+
+[transform]
+mirror_z = true                   # half model z <= 0
+
+[[damage]]
+block = "concrete"
+field = "damage"
+mode = "volume"
+
+[steel]
+blocks = ["steel"]
+
+[force]
+file = "results/RF_loading.csv"
+header = false
+delimiter = '\s+'
+time_col = 0
+F_col = 1
+F_factor = -2e-3                  # factor_to_full = 2, N -> kN, solver sign
+u_file = "results/U_loading.csv"
+u_time_col = 0
+u_col = 1

@@ -107,10 +107,14 @@ CURVES = {   # x / y of the 2D plots; csv = header of the standard CSV sent to t
                    csv="CMOD_mm,F_kN", suffix="F_CMOD", info=r"CMOD $= {x:5.3f}$ mm      $F = {y:5.2f}$ kN", yunit="kN"),
 }
 CALIB_2D = {   # kind = specimen: experiments read by rr_core.experiment; xlim / ylim = fixed axes of the paper figure
-    "cube": dict(kind="specimen", curve="stress_strain", area=150.0 ** 2, height=150.0, xlim=(0.0, 10.0),
+    # base_length: length over which the shortening u is measured, strain = u / base_length.
+    # Cube: platen to platen (150 mm). Cylinder: 100 mm at mid-height, as in the experiments (steel rings 100 mm
+    # apart; decision of meeting 13, 16 Dec 2026).
+    "cube": dict(kind="specimen", curve="stress_strain", area=150.0 ** 2, height=150.0, base_length=150.0, xlim=(0.0, 10.0),
                  ylim=(0.0, 46.0), u_end=10.0,
                  exp=dict(source="compression", csv="Cube_compression/E1CuCNomAge27curingmoist_cured_all_curves_wide.csv")),
-    "cylinder": dict(kind="specimen", curve="stress_strain", area=np.pi * 75.0 ** 2, height=300.0, xlim=(0.0, 10.0),
+    "cylinder": dict(kind="specimen", curve="stress_strain", area=np.pi * 75.0 ** 2, height=300.0, base_length=100.0,
+                     xlim=(0.0, 10.0),
                      ylim=(0.0, 46.0), u_end=10.0,
                      exp=dict(source="compression", csv="Cylinder_2_1/E1CyCNomAge28curingmoist_cured_all_curves_wide.csv")),
     "tpb": dict(kind="specimen", curve="f_cmod", xlim=(0.0, 1.0), ylim=(0.0, 6.0), u_end=1.0,

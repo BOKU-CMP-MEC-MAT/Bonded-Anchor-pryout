@@ -1,0 +1,7 @@
+source: /gpfs/gpfs1/scratch/c8441141/uc_cylinder_s002_epsF0032_rf_s3/esExport.case
+requested_time: 0.511299623
+frame_time: 0.511299623
+blocks:
+  concrete: {points: 1356078, cells: 326499, arrays: [U, damage (cell)]}
+selection: "first output frame after the peak with |RF| < 5 % of peak (4.98 %); no movie (seed 3 is the cylinder's representative snapshot; seeds 1, 2, 4, 5 not stored)"
+exported_with: tools/export_snapshot.py (2026-10-19, LEO5 envs/pyvista_egl)

@@ -20,7 +20,8 @@ block = "concrete"
 field = "damage"
 mode = "volume"
 
-[force]                           # calibration figure: sigma = |RF| / (pi 75^2), eps = |U| / 300 (platen to platen)
+[force]                           # sigma = |RF| / (pi 75^2); U_loading is the platen displacement, so eps = |U| / 300
+base_length = 300.0               # PENDING: platen to platen until the shortening over 100 mm is extracted (meeting 13)
 file = "$RR_REPO/tests/01_uniaxial_compression/cylinder/setups/s002_explicit_rf_amr_epsF0032/runs/2026-10-17_LEO5_8095207/RF_loading.csv"
 header = false
 delimiter = '\s+'

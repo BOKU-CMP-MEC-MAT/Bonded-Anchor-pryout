@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<VTKFile type="vtkMultiBlockDataSet" version="1.0">
+  <vtkMultiBlockDataSet>
+    <DataSet index="0" name="concrete" file="snapshot/concrete.vtu"/>
+    <DataSet index="1" name="anchor" file="snapshot/anchor.vtu"/>
+    <DataSet index="2" name="plate" file="snapshot/plate.vtu"/>
+    <DataSet index="3" name="mortar" file="snapshot/mortar.vtu"/>
+    <DataSet index="4" name="washer" file="snapshot/washer.vtu"/>
+    <DataSet index="5" name="nut" file="snapshot/nut.vtu"/>
+  </vtkMultiBlockDataSet>
+</VTKFile>

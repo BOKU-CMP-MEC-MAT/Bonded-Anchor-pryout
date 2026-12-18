@@ -1,0 +1,7 @@
+source: /gpfs/gpfs1/scratch/c8441141/wanwendner_calibration_tpb_implicit_notch5_line_epsF0032/esExport.case
+requested_time: 1.5131
+frame_time: 1.51309071
+blocks:
+  concrete: {points: 45617, cells: 10200, arrays: [U, damage (cell)]}
+selection: "5%-rule or last frame (run.yaml)"
+exported_with: tools/export_snapshot.py (2026-10-13, LEO5 envs/pyvista_egl, pyvista 0.48.4 / VTK 9.3.1)

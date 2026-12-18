@@ -1,0 +1,74 @@
+**=================================================================================================
+** NOTCH 5 mm WIDE (sawn slot, square tip, free faces; was zero width).
+** LINE SUPPORT (y=0, x=150) and LINE LOAD (y=100, x=0) along z, instead of 10 mm / 9.1 mm strips.
+** Mesh from WanWendner-E1-Calibration/tools/generate_tpb.py. CMOD at the notch-face mouth.
+** epsF 0.0037 -> 0.0032 (3D GC3D20R bar calibration: G_F = 95.3 N/m at lDamage = h = 4 mm,
+** WanWendner-E1-Calibration a50581c). Otherwise identical to wanwendner_calibration_tpb_implicit.============================================================================================
+** Wan-Wendner batch E1 notched 3PB beam 400x100x100, span 300, notch 30 -- EdelweissFE STATIC IMPLICIT (NISTParallel)
+**=================================================================================================
+** QUARTER model (x=0 notch/midspan symmetry, z=0 mid-thickness symmetry), 10,296 GC3D20R, 4 mm in the
+** ligament zone (x<=60), graded to 10 mm. Zero-width notch: symmX only on y>=30.
+** Supports: uy=0 on a 10 mm strip at x=150 (no roller body); load: uy prescribed on an 8 mm strip at
+** midspan (4 mm in the quarter model): -0.02 mm (elastic step), then to -0.6 mm.
+** FULL-BEAM LOAD = 4 x RF_loading; CMOD = 2 x mean ux of notchMouth.
+** Experiment (raw E1_TPB_data.xlsx, NOT the resampled wide CSV): mean peak 4.64 kN (4.56-4.82) at
+** CMOD ~0.03 mm.
+**
+** Material: GCDP, IDENTICAL to the edge-breakout explicit decks (batch E1 calibration, lDamage=4 mm,
+** mass-scaled density 3.84e-6, nonlocalViscosity 3e-4, microInertia 2.25e-8), copied verbatim from
+** wanwendner_edge_breakout_c1_100_explicit_amr_h8mm_meshv3_washernut_s2s_dmg02/test.inp.
+** STATIC IMPLICIT variant: same mesh, BCs and GCDP parameters as the explicit deck (density/nonlocal
+** viscosity/micro-inertia are inert in a static analysis); no bulk viscosity. Units: N, mm, MPa, tonne, s.
+** Mesh: structured GC3D20R from wanwendner_calibration_tools/ (no Cubit), all Jacobians checked positive.
+**=================================================================================================
+*include, input=geometry/notched_prism_quarter_v1/concrete.inp
+
+*material, name=gcdp, id=gcdp
+**E         nu          fcy         fcu         fbu         ftu         Df          Ah
+30600.0,    0.2,        9.3,        32.3,       36.0,       2.7,        0.85,       0.08,
+**Bh        Ch          Dh          As          epsF,       lDamage     m           maxDmg
+0.003,      2.0,        0.000001,   1.0,        0.0032,     4.0,        1.00,       0.995,
+**drvdvMthd dTThrshHold viscosity   density     nonlocalViscosity  microInertia
+0,          1e-12,      0,          3.84e-6,    3e-4,              2.25e-8
+
+*section, name=concreteSection, material=gcdp, type=solid
+concrete
+
+*solver, solver=NISTParallel, name=theSolver
+
+*job, name=tpbE1static, domain=3d
+
+*fieldOutput
+>>perElement, name=alphaP, elSet=concrete, result=alphaP, quadraturePoint=0:8, f(x)='np.max(x,axis=1)'
+>>perElement, name=damage, elSet=concrete, result=omega, quadraturePoint=0:8, f(x)='np.max(x,axis=1)'
+>>perNode, name=dispConcrete, elSet=concrete, field=displacement, result=U
+>>perNode, name=nonlocalDamage, elSet=concrete, field=nonlocal damage, result=U
+>>perNode, name=RF_loading, nSet=load, field=displacement, result=P, f(x)='np.sum(x[:,1])', saveHistory=True, export=RF_loading
+>>perNode, name=U_loading, nSet=load, field=displacement, result=U, f(x)='np.mean(x[:,1])', saveHistory=True, export=U_loading
+>>perNode, name=CMOD, nSet=notchMouth, field=displacement, result=U, f(x)='2*np.mean(x[:,0])', saveHistory=True, export=CMOD
+>>perElement, name=maxDamage, elSet=concrete, result=omega, quadraturePoint=0:8, f(x)='np.max(x)', saveHistory=True, export=maxDamage
+
+*output, type=ensight, name=esExport
+>>perNode, fieldOutput=dispConcrete
+>>perNode, fieldOutput=nonlocalDamage
+>>perElement, fieldOutput=damage
+>>perElement, fieldOutput=alphaP
+>>configuration, overwrite=yes
+
+*output, type=monitor, name=monitor
+fieldOutput=RF_loading
+fieldOutput=U_loading
+fieldOutput=CMOD
+
+*step, solver=theSolver
+maxInc=0.1, minInc=1e-5, maxNumInc=50, maxIter=25, stepLength=1
+>>options, name=theSolver, extrapolation=linear
+>>dirichlet, name=symmX,   nSet=symmX,   field=displacement, 1=0
+>>dirichlet, name=symmZ,   nSet=symmZ,   field=displacement, 3=0
+>>dirichlet, name=support, nSet=support, field=displacement, 2=0
+>>dirichlet, name=load,    nSet=load,    field=displacement, 2=-0.02
+
+*step, solver=theSolver
+startInc=0.002, maxInc=0.005, minInc=1e-7, maxNumInc=5000, maxIter=30, stepLength=1
+>>options, name=theSolver, extrapolation=linear
+>>dirichlet, name=load,    nSet=load,    field=displacement, 2=-0.6

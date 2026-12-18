@@ -1,0 +1,12 @@
+rows: 536
+peak_RF_raw: 20694.5  # modelled part, |RF|, model units (N)
+u_at_peak: 4.56182  # mm
+t_at_peak: 0.776515
+factor_to_full: 2
+peak_RF_full_kN: 41.39
+last_t: 1.05347
+last_u: 5.90979
+last_RF_over_peak: 0.302
+csv_starts_at_t: 0.776515  # CSV does not start at t=0 (restart continuation or overwritten by a later restart job)
+# NOTE: this run is a restart continuation (t >= 0.7765); peak_RF_raw above is its first frame, not the setup peak.
+# Setup peak (run 8028115): 58400.8 N raw at u = 3.43492 mm; last |RF| here = 6.25 kN = 10.7 % of it.

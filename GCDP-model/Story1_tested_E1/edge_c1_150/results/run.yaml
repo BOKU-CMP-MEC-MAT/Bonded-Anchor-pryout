@@ -1,0 +1,21 @@
+setup: "eb-c1_150-s019"
+machine: "LEO4"
+job: "8528913"
+image: "edelweissfe-51b34c04-74a65916-gcdp-cdp-leo4.sif"
+image_inferred: false
+hotpatches: []
+threads: 28
+start: "2026-10-13T20:55:43"
+end: "2026-10-16T11:29:40"
+outcome: "stopped_post_peak"
+failure: "cancelled 2026-10-16 (user) at t=0.428 (RF 7.3 % of peak); no GCDP return-mapping failure in the log"
+last_t: 0.428411
+snapshot:
+  t: 0.4284
+  u: 1.838
+  criterion: "last output frame (no post-peak frame below 5 % of peak)"
+  esExport: "LEO4:/scratch/c8441141/wanwendner_edge_breakout_c1_150_s019_csection_ms100_epsF0032/esExport"
+csv_source: "LEO4:wanwendner_edge_breakout_c1_150_s019_csection_ms100_epsF0032"
+staged_from: "repo commit 2b996fd (tools/stage_run.py)"
+heavy_data: "LEO4:/scratch/c8441141/wanwendner_edge_breakout_c1_150_s019_csection_ms100_epsF0032/esExport (run dir 18G incl. restart files)"
+notes: ["28 slots, Broadwell, 62.6 h wall; maxvmem 23.6 GB", "parallel VSC-5 duplicate 8755482 cancelled 2026-10-15 at t ~ 0.21 (pre-peak), not recorded as a run", "the same deck ran 10-min speed tests on MUSICA Vienna (jobs 1836912/30/31, 2026-10-14): 2.06x LEO4 at 28 threads, not recorded as runs"]

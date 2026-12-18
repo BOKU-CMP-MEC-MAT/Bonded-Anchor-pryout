@@ -585,8 +585,10 @@ def curve_kind(cfg_or_spec):
 def to_plot_units(cfg, u, F):
     """x, y of the 2D plots from the [force] columns:
     force_displacement: u [mm], F [kN];  f_cmod: CMOD [mm], F [kN];
-    stress_strain: input = "force_displacement" (default): u = shortening platen to platen [mm], F = total load [kN]
-                   -> strain = u / H [permille], stress = F / A [MPa] (nominal H, A of the specimen);
+    stress_strain: input = "force_displacement" (default): u = shortening over the base length L [mm], F = total load
+                   [kN] -> strain = u / L [permille], stress = F / A [MPa] (nominal A of the specimen).
+                   L = [force] base_length, default of the specimen: cube 150 mm (platen to platen), cylinder 100 mm
+                   at mid-height (as measured in the experiments);
                    input = "stress_strain": u_col = strain, F_col = stress, converted by u_factor to permille and by
                    F_factor to MPa."""
     spec = case_spec(cfg)
@@ -594,7 +596,25 @@ def to_plot_units(cfg, u, F):
         return u, F
     if cfg.get("force", {}).get("input", "force_displacement") == "stress_strain":
         return u, F
-    return u / spec["height"] * 1000.0, F * 1000.0 / spec["area"]
+    L = base_length(cfg)
+    return u / L * 1000.0, F * 1000.0 / spec["area"]
+
+
+_warned_base = set()
+
+
+def base_length(cfg):
+    """Length [mm] over which the shortening of a compression specimen is measured ([force] base_length, else the
+    specimen default). Warns once if it differs from the base length of the experiments."""
+    spec = case_spec(cfg)
+    default = spec.get("base_length", spec["height"])
+    L = float(cfg.get("force", {}).get("base_length", default))
+    key = (cfg.get("method"), cfg.get("case"), L)
+    if abs(L - default) > 1e-9 and key not in _warned_base:
+        _warned_base.add(key)
+        print(f"WARNING: {cfg.get('case')}: strain over base_length = {L:g} mm; the experiments measure over "
+              f"{default:g} mm. The curve is not comparable with the tests.")
+    return L
 
 
 def step_displacements(cfg, series, force):

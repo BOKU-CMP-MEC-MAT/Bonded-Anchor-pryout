@@ -1,0 +1,9 @@
+rows: 1502
+peak_RF_raw: 58400.8  # modelled part, |RF|, model units (N)
+u_at_peak: 3.43492  # mm
+t_at_peak: 0.646578
+factor_to_full: 2
+peak_RF_full_kN: 116.8
+last_t: 0.776515
+last_u: 4.56182
+last_RF_over_peak: 0.354

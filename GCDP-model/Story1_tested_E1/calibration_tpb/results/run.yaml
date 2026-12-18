@@ -1,0 +1,15 @@
+setup: "tpb-notched_prism-s010"
+machine: "LEO5"
+job: 7980004
+image: "edelweissfe-8e63e8e9-20dc4ad5-gcdp-cdp.sif"
+image_inferred: true
+hotpatches: []
+threads: 16
+start: "2026-10-01"
+end: "2026-10-01"
+outcome: "finished"
+outcome_note: "reached t=2.0 (u=0.62 mm, CMOD 0.82 mm), last RF 1.8 % of peak; Slurm COMPLETED"
+last_t: 2.0
+deck_sha256: "2aada9b6728877f66e46b02db05765f555c4c0f4d04d4c35afbc47398a6b8ffd"
+snapshot: {t: 1.5131, u: 0.3279, criterion: "first output frame with |RF| < 5 % of peak after the peak", esExport: "LEO5:/scratch/c8441141/wanwendner_calibration_tpb_implicit_notch5_line_epsF0032/esExport"}
+heavy_data: "LEO5:$SCRATCH/wanwendner_calibration_tpb_implicit_notch5_line_epsF0032/esExport (194 MB)"

@@ -1,0 +1,18 @@
+id: "pry-hef70-s046"
+title: "as s038 with mass scaling x100 (instead of x2000/x1600/x16000)"
+status: "recommended"
+parent: "pry-hef70-s038"
+solver: "NEDParallel"
+factor_to_full: 2
+material: 
+  concrete: "gcdp_pryout/v1_epsF0130"
+  steel: "steel_pryout/v1_fy1080"
+  mortar: "inline in deck: LinearElastic E=5400, nu=0 (isotropic; spec asks for cohesive knm/ktm)"
+geometry: ["ringmesh_h4mm_v1"]
+mass_scaling: "all densities x100 of physical: concrete 2.4e-7, steel 7.85e-7, mortar 2.0e-7 (GCDP nonlocalViscosity/microInertia unchanged)"
+origin: 
+  path: "LEO5:/scratch/c8441141/AnchorPryOut_hef70_explicit_ringmesh_h4mm_amr_alphaP095_conforming_u6mm_ms100"
+  deck_sha256: "3918458640643a5c33fdf31c2212ae336533797398c949b13602b3e08e8e80f0"
+deck_stored: true
+deck_edits: ["./mesh/concrete_edelweissfe.inp -> ../../../geometry/ringmesh_h4mm_v1/concrete_edelweissfe.inp", "./mesh/steel_edelweissfe.inp -> ../../../geometry/ringmesh_h4mm_v1/steel_edelweissfe.inp", "job script job.sh stored as job_leo5.sh"]
+known_issues: ["not finished: the first job hit maxNumInc=1.5e6 at t=0.777, the restart continuation timed out at t=1.053 (u=5.91 mm)", "peak 4.3 % below the x2000 run (58.4 vs 61.0 kN raw) and at smaller u (3.43 vs 4.22 mm): inertia contribution of the x2000 mass scaling"]

@@ -1,0 +1,13 @@
+id: tpb-notched_prism-s010
+title: static implicit quarter model, 5 mm sawn notch, line support/load, E1 v2 (ftu 2.7, epsF 0.0032)
+status: recommended
+parent: tpb-notched_prism-s008
+solver: NISTParallel
+factor_to_full: 4
+material: {concrete: gcdp_E1/v2_epsF0032}
+geometry: [notched_prism_quarter_v1]
+mass_scaling: "n/a (static)"
+origin: {machine: LEO5, path: "$SCRATCH/wanwendner_calibration_tpb_implicit_notch5_line_epsF0032", source_repo: "WanWendner-E1-Calibration 8765b6c tpb/implicit_notch5_line/test.inp (identical)", deck_sha256: "2aada9b6728877f66e46b02db05765f555c4c0f4d04d4c35afbc47398a6b8ffd"}
+deck_edits: ["*include ./mesh/concrete.inp -> ../../../geometry/notched_prism_quarter_v1/concrete.inp"]
+known_issues:
+  - "deck header still says 10,296 elements / zero-width notch / strips and has a mangled line (header text concatenated with a '====' rule); the mesh is the 5 mm slot, line BC mesh with 10,200 elements. Kept verbatim (rule 4)"

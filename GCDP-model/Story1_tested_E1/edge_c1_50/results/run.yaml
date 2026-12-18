@@ -1,0 +1,21 @@
+setup: "eb-c1_50-s022"
+machine: "LEO4"
+job: "8528914"
+image: "edelweissfe-51b34c04-74a65916-gcdp-cdp-leo4.sif"
+image_inferred: false
+hotpatches: []
+threads: 14
+start: "2026-10-13T20:42:13"
+end: "2026-10-14T13:47:27"
+outcome: "stopped_post_peak"
+failure: "cancelled 2026-10-14 (user) at t=0.472 (RF 5.8 % of peak); no GCDP return-mapping failure in the log"
+last_t: 0.4719
+snapshot:
+  t: 0.4719
+  u: 2.2371
+  criterion: "last output frame (|RF| never below 5 % of peak)"
+  esExport: "LEO4:/scratch/c8441141/wanwendner_edge_breakout_c1_50_s022_csection_ms100_epsF0032/esExport"
+csv_source: "LEO4:wanwendner_edge_breakout_c1_50_s022_csection_ms100_epsF0032"
+staged_from: "repo commit 2b996fd (tools/stage_run.py)"
+heavy_data: "LEO4:/scratch/c8441141/wanwendner_edge_breakout_c1_50_s022_csection_ms100_epsF0032/esExport (run dir 2.1G incl. restart files)"
+notes: ["14 slots on a node shared with eb-c1_100-s035 (8528912)", "superseded VSC-5 attempt 8755408 crashed on \$DATA ENOSPC after 1 min, not recorded as a run"]

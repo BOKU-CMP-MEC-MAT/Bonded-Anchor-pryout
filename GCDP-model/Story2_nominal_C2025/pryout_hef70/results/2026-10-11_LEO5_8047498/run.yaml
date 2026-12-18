@@ -1,0 +1,22 @@
+setup: "pry-hef70-s046"
+machine: "LEO5"
+job: 8047498
+image: "edelweissfe-804d3817-e992a3f4-gcdp-cdp.sif"
+image_inferred: false
+hotpatches: []
+threads: 32
+start: "2026-10-11"
+end: "2026-10-12"
+outcome: "stopped_post_peak"
+failure: "CONTINUATION of 8028115 from its restart_2.h5 (t=0.7765), maxNumInc 1.5e6 -> 3e6 (deck differs only in the restart line and maxNumInc); Slurm TIMEOUT at t=1.053 (u=5.91 mm), RF 6.25 kN raw = 10.7 % of the setup peak"
+last_t: 1.0535
+note: "CONTINUATION of 8028115 from its restart_2.h5 (t=0.7765), maxNumInc 1.5e6 -> 3e6 (deck differs only in the restart line and maxNumInc); Slurm TIMEOUT at t=1.053 (u=5.91 mm), RF 6.25 kN raw = 10.7 % of the setup peak"
+deck_sha256: "7d42ce2a2b57d009742677d9ae5d4fa3ad66264c89b5715850eecdd833621bb9"
+heavy_data: "LEO5:/scratch/c8441141/AnchorPryOut_hef70_explicit_ringmesh_h4mm_amr_alphaP095_conforming_u6mm_ms100_restart1/esExport"
+csv: ["RF_loading.csv", "U_loading.csv", "maxDamage.csv"]
+snapshot: 
+  t: 1.0535
+  u: 5.91
+  criterion: "the movie's last frame (t = 1.0535, u = 5.91 mm), which is also the last output frame"
+  esExport: "LEO5:/scratch/c8441141/AnchorPryOut_hef70_explicit_ringmesh_h4mm_amr_alphaP095_conforming_u6mm_ms100_restart1/esExport"
+notes: ["movie of the whole run (8028115 + this continuation), rendered 2026-10-13 on the LEO5 login GPU from the merged directory LEO5:$SCRATCH/AnchorPryOut_hef70_explicit_ringmesh_h4mm_amr_alphaP095_conforming_u6mm_ms100_combined (esExport symlinks to both runs, continuation files take precedence; case file of the continuation, which holds the full history; CSVs concatenated): with intro, --brightness 1.2, 2560x1920, 32.7 s. Files: pryout_hef70_explicit_ms100.mp4 (LEO5, fragmented), x9 next_v2611/AnchorPryOut_hef70_explicit_ringmesh_h4mm_amr_alphaP095_conforming_u6mm_ms100/pryout_hef70_explicit_ms100_std.mp4 and _whatsapp.mp4"]

@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<VTKFile type="vtkMultiBlockDataSet" version="1.0">
+  <vtkMultiBlockDataSet>
+    <DataSet index="0" name="concrete" file="snapshot/concrete.vtu"/>
+    <DataSet index="1" name="steel" file="snapshot/steel.vtu"/>
+    <DataSet index="2" name="mortar" file="snapshot/mortar.vtu"/>
+    <DataSet index="3" name="RIGIDBODY_bottomPlate" file="snapshot/RIGIDBODY_bottomPlate.vtu"/>
+    <DataSet index="4" name="RIGIDBODY_frontSupportPlate" file="snapshot/RIGIDBODY_frontSupportPlate.vtu"/>
+    <DataSet index="5" name="RIGIDBODY_topSupportPlate" file="snapshot/RIGIDBODY_topSupportPlate.vtu"/>
+  </vtkMultiBlockDataSet>
+</VTKFile>

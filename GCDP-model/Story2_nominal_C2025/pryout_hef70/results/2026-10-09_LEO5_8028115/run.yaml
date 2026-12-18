@@ -1,0 +1,20 @@
+setup: "pry-hef70-s046"
+machine: "LEO5"
+job: 8028115
+image: "edelweissfe-804d3817-e992a3f4-gcdp-cdp.sif"
+image_inferred: false
+hotpatches: []
+threads: 32
+start: "2026-10-09"
+end: "2026-10-11"
+outcome: "stopped_post_peak"
+failure: "stopped by maxNumInc=1.5e6 at t=0.777 (u=4.56 mm) with RF 35 % of the 58.4 kN raw peak -- rule-8 threshold (10 %) not reached, see the continuation"
+last_t: 0.7765
+note: "stopped by maxNumInc=1.5e6 at t=0.777 (u=4.56 mm) with RF 35 % of the 58.4 kN raw peak -- rule-8 threshold (10 %) not reached, see the continuation"
+heavy_data: "LEO5:/scratch/c8441141/AnchorPryOut_hef70_explicit_ringmesh_h4mm_amr_alphaP095_conforming_u6mm_ms100/esExport"
+csv: ["RF_loading.csv", "U_loading.csv", "maxDamage.csv"]
+snapshot: 
+  t: 0.7765
+  u: 4.562
+  criterion: "run never drops below 5 % of peak after the peak (last |RF| = 35% of peak): last output frame"
+  esExport: "LEO5:/scratch/c8441141/AnchorPryOut_hef70_explicit_ringmesh_h4mm_amr_alphaP095_conforming_u6mm_ms100/esExport"
